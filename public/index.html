@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Basra Online</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: system-ui, sans-serif; background:#5a0f0f; color:#fff; }
+  #app { max-width:520px; margin:0 auto; padding:10px; }
+  h1 { text-align:center; margin:8px 0; font-size:26px; letter-spacing:2px; }
+  .card-box { background:#7a1616; border:2px solid #a33; border-radius:14px; padding:14px; margin:10px 0; }
+  input, select { width:100%; padding:12px; font-size:17px; border-radius:10px; border:none; margin:6px 0; }
+  button { padding:12px 16px; font-size:16px; font-weight:700; border:none; border-radius:10px; background:#f5c542; color:#3a2400; cursor:pointer; }
+  button:disabled { opacity:.35; }
+  button.ghost { background:#fff2; color:#fff; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  .dot { width:11px; height:11px; border-radius:50%; background:#888; display:inline-block; flex:none !important; }
+  .dot.on { background:#2ecc71; box-shadow:0 0 6px #2ecc71; }
+  .friend { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #fff2; }
+  .friend b { flex:1; }
+  .friend button { flex:none; padding:8px 12px; font-size:14px; }
+  /* Masa */
+  #table { background: radial-gradient(ellipse at center, #a01c1c 0%, #6d0f0f 75%); border:10px solid #4a2c14; border-radius:50%/42%; min-height:300px; padding:26px 18px; position:relative; margin:8px 0; }
+  .seat { text-align:center; font-size:14px; font-weight:700; }
+  .seat .turn { color:#f5c542; }
+  .seat small { display:block; font-weight:400; opacity:.85; }
+  #mid { display:flex; justify-content:space-between; align-items:center; }
+  #tableCards { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; min-height:78px; align-content:center; padding:6px; }
+  .pcard { width:46px; height:66px; background:#fff; color:#111; border-radius:6px; position:relative; font-weight:800; font-size:15px; padding:3px 4px; box-shadow:0 2px 5px #0008; cursor:pointer; user-select:none; flex:none; }
+  .pcard.red { color:#c0392b; }
+  .pcard .big { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .pcard.sel { outline:3px solid #f5c542; transform:translateY(-8px); }
+  .pcard.chosen { outline:3px solid #2ecc71; transform:translateY(-5px); }
+  .pcard.back { background:repeating-linear-gradient(45deg,#1c3f7c 0 6px,#2a55a5 6px 12px); color:#fff; }
+  #myHand { display:flex; gap:6px; justify-content:center; padding:12px 0 4px; min-height:84px; }
+  #myHand .pcard { width:56px; height:80px; font-size:17px; }
+  #banner { text-align:center; font-size:20px; font-weight:900; color:#f5c542; min-height:26px; }
+  #log { font-size:13px; opacity:.9; text-align:center; min-height:18px; }
+  .scorebar { display:flex; justify-content:space-between; font-weight:800; font-size:16px; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#111d; padding:12px 18px; border-radius:12px; font-weight:700; z-index:9; }
+  .captured { display:flex; flex-wrap:wrap; gap:3px; }
+  .captured .pcard { width:30px; height:44px; font-size:11px; cursor:default; }
+  .captured .pcard .big { font-size:15px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>♠ BASRA ♠</h1>
+
+  <div id="login" class="card-box">
+    <p>Kendine bir isim koy (örn. <b>Hüso27</b>). Arkadaşın seni bu isimle bulacak.</p>
+    <input id="username" placeholder="İsmin" maxlength="16" autocomplete="off">
+    <button id="btnRegister" style="width:100%">Oyuna Gir</button>
+  </div>
+
+  <div id="home" class="hidden">
+    <div class="card-box">
+      <div class="row"><b id="meName"></b><button class="ghost" id="btnLogout">İsim değiştir</button></div>
+    </div>
+    <div class="card-box">
+      <b>Arkadaş ara</b>
+      <div class="row"><input id="searchQ" placeholder="örn. Haso27"><button id="btnSearch">Ara</button></div>
+      <div id="searchResults"></div>
+      <div id="requests"></div>
+      <b>Arkadaşlarım</b>
+      <div id="friends"></div>
+    </div>
+    <div class="card-box">
+      <b>Yeni masa kur</b>
+      <div class="row">
+        <select id="target"><option>51</option><option>101</option><option selected>151</option><option>201</option><option>301</option></select>
+        <button id="btnCreate">Masa Kur</button>
+      </div>
+      <b>Kodla gir</b>
+      <div class="row"><input id="joinCode" placeholder="5 harfli kod" maxlength="5" style="text-transform:uppercase"><button id="btnJoin">Gir</button></div>
+    </div>
+    <div id="invites"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="scorebar"><span id="scoreA"></span><span id="roomInfo"></span><span id="scoreB"></span></div>
+    <div id="banner"></div>
+    <div id="table">
+      <div class="seat" id="seat2"></div>
+      <div id="mid">
+        <div class="seat" id="seat1"></div>
+        <div style="flex:1">
+          <div id="tableCards"></div>
+          <div style="text-align:center;font-size:13px" id="dabanInfo"></div>
+        </div>
+        <div class="seat" id="seat3"></div>
+      </div>
+      <div class="seat" id="seat0"></div>
+    </div>
+    <div id="log"></div>
+    <div id="myHand"></div>
+    <div class="row">
+      <button id="btnYe" disabled>Ye</button>
+      <button id="btnThrow" class="ghost" disabled>Yere At</button>
+    </div>
+    <div class="card-box" id="lobbyBox">
+      <div id="lobbyText"></div>
+      <div id="inviteFriends"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnStart">Maçı Başlat</button>
+        <button id="btnLeave" class="ghost">Masadan Kalk</button>
+      </div>
+    </div>
+    <div class="card-box hidden" id="cutBox">
+      <p id="cutText"></p>
+      <input type="range" id="cutRange" min="1" max="51" value="26">
+      <button id="btnCut" style="width:100%">Buradan Kes</button>
+    </div>
+    <div class="card-box hidden" id="handEndBox"></div>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws, me = localStorage.getItem('basraName') || '';
+let state = null, friends = [], selCard = null, chosen = new Set(), lastEventKey = '';
+
+const SUIT = { sinek:'♣', karo:'♦', kupa:'♥', maca:'♠' };
+const RANK = r => ({1:'A',11:'V',12:'Q',13:'K'}[r] || r);
+const cardName = c => ({sinek:'Sinek',karo:'Karo',kupa:'Kupa',maca:'Maça'}[c.suit]) + ' ' + ({1:'As',11:'Vale',12:'Kız',13:'Papaz'}[c.rank] || c.rank);
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),2600); }
+function speak(text){
+  try { const u = new SpeechSynthesisUtterance(text); u.lang='tr-TR'; u.rate=0.95; speechSynthesis.speak(u); } catch(e){}
+}
+function cardEl(c, cls, onclick){
+  const d = document.createElement('div');
+  d.className = 'pcard ' + (cls||'') + ((c.suit==='karo'||c.suit==='kupa') ? ' red' : '');
+  d.innerHTML = RANK(c.rank) + SUIT[c.suit] + '<span class="big">' + (c.rank>=11 ? ({11:'🃏',12:'👸',13:'🤴'}[c.rank]) : SUIT[c.suit]) + '</span>';
+  d.title = cardName(c);
+  if (onclick) d.onclick = onclick;
+  return d;
+}
+// İstemci tarafı yeme kontrolü (sunucu da doğrular)
+function validCapture(played, chosenCards, table){
+  if (!chosenCards.length) return false;
+  if (played.rank===11) return chosenCards.length===table.length;
+  if (played.rank>=12) return chosenCards.length===1 && chosenCards[0].rank===played.rank;
+  const vals = chosenCards.map(c=>c.rank);
+  if (vals.some(v=>v>=11)) return false;
+  const part = arr => {
+    if (!arr.length) return true;
+    for (let mask=1; mask<(1<<arr.length); mask++){
+      if (!(mask&1)) continue;
+      let sum=0; const rest=[];
+      arr.forEach((v,i)=> mask&(1<<i) ? sum+=v : rest.push(v));
+      if (sum===played.rank && part(rest)) return true;
+    }
+    return false;
+  };
+  return part(vals);
+}
+function canCapture(card, table){
+  if (card.rank===11) return table.length>0;
+  if (card.rank>=12) return table.some(c=>c.rank===card.rank);
+  for (let mask=1; mask<(1<<table.length); mask++){
+    const sub = table.filter((_,i)=>mask&(1<<i));
+    if (validCapture(card, sub, table)) return true;
+  }
+  return false;
+}
+
+function connect(){
+  ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host);
+  ws.onopen = () => { if (me) send({type:'register', username:me}); };
+  ws.onclose = () => setTimeout(connect, 2000);
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type==='registered'){ me=m.username; localStorage.setItem('basraName',me);
+      $('login').classList.add('hidden'); $('home').classList.remove('hidden');
+      $('meName').textContent = '👤 ' + me; }
+    if (m.type==='error') toast(m.text);
+    if (m.type==='info') toast(m.text);
+    if (m.type==='friends'){ friends=m.friends; renderFriends(m); }
+    if (m.type==='searchResults') renderSearch(m.results);
+    if (m.type==='invite') renderInvite(m);
+    if (m.type==='state'){ state=m; renderGame(); }
+    if (m.type==='leftRoom'){ state=null; $('game').classList.add('hidden'); $('home').classList.remove('hidden'); }
+  };
+}
+const send = o => ws && ws.readyState===1 && ws.send(JSON.stringify(o));
+
+function renderFriends(m){
+  $('friends').innerHTML = friends.length ? '' : '<p style="opacity:.8">Henüz arkadaş yok. Yukarıdan ara, ekle.</p>';
+  for (const f of friends){
+    const d=document.createElement('div'); d.className='friend';
+    d.innerHTML = '<span class="dot '+(f.online?'on':'')+'"></span><b>'+f.name+'</b><small>'+(f.online?'çevrimiçi':'çevrimdışı')+'</small>';
+    $('friends').appendChild(d);
+  }
+  $('requests').innerHTML='';
+  for (const r of m.requests){
+    const d=document.createElement('div'); d.className='friend';
+    d.innerHTML='<b>'+r+'</b> arkadaş olmak istiyor';
+    const b=document.createElement('button'); b.textContent='Kabul Et';
+    b.onclick=()=>send({type:'friendAccept', from:r});
+    d.appendChild(b); $('requests').appendChild(d);
+  }
+  renderInviteFriends();
+}
+function renderSearch(results){
+  $('searchResults').innerHTML = results.length ? '' : '<p style="opacity:.8">Bulunamadı. Kuzenin önce oyuna girip isim koymalı.</p>';
+  for (const r of results){
+    const d=document.createElement('div'); d.className='friend';
+    d.innerHTML='<span class="dot '+(r.online?'on':'')+'"></span><b>'+r.name+'</b>';
+    if (!r.friend){ const b=document.createElement('button'); b.textContent='Arkadaş Ekle';
+      b.onclick=()=>send({type:'friendRequest', to:r.name}); d.appendChild(b); }
+    else d.innerHTML += '<small>arkadaşın</small>';
+    $('searchResults').appendChild(d);
+  }
+}
+function renderInvite(m){
+  const d=document.createElement('div'); d.className='card-box';
+  d.innerHTML='<b>'+m.from+'</b> seni oyuna davet ediyor! ';
+  const b=document.createElement('button'); b.textContent='Masaya Otur';
+  b.onclick=()=>{ send({type:'acceptInvite', roomId:m.roomId}); d.remove(); };
+  d.appendChild(b); $('invites').appendChild(d); toast(m.from+' seni davet etti!');
+}
+function renderInviteFriends(){
+  const box=$('inviteFriends'); if(!box) return; box.innerHTML='';
+  if (!state) return;
+  for (const f of friends){
+    const d=document.createElement('div'); d.className='friend';
+    d.innerHTML='<span class="dot '+(f.online?'on':'')+'"></span><b>'+f.name+'</b>';
+    const b=document.createElement('button'); b.textContent='Oyuna Davet Et'; b.disabled=!f.online;
+    b.onclick=()=>send({type:'invite', to:f.name});
+    d.appendChild(b); box.appendChild(d);
+  }
+}
+
+function seatHtml(i){
+  const s = state.seats[i];
+  const turn = state.phase==='play' && state.turn===i;
+  return '<span class="'+(turn?'turn':'')+'">'+(turn?'▶ ':'')+s.name+(i===state.dealer?' (dağıtıyor)':'')+'</span>' +
+    '<small>'+state.handCounts[i]+' kart'+(s.bot?' · bot':'')+'</small>';
+}
+function renderGame(){
+  $('home').classList.add('hidden'); $('game').classList.remove('hidden');
+  $('scoreA').textContent = 'Takım 1: ' + state.matchScore[0];
+  $('scoreB').textContent = 'Takım 2: ' + state.matchScore[1];
+  $('roomInfo').textContent = 'Kod: ' + state.code + ' · Hedef ' + state.target;
+  // Koltukları bana göre yerleştir: ben altta, ortağım üstte
+  const my = state.mySeat >= 0 ? state.mySeat : 0;
+  $('seat0').innerHTML = seatHtml(my);
+  $('seat1').innerHTML = seatHtml((my+1)%4);
+  $('seat2').innerHTML = seatHtml((my+2)%4);
+  $('seat3').innerHTML = seatHtml((my+3)%4);
+  // Masa kartları
+  const tc=$('tableCards'); tc.innerHTML='';
+  for (const c of state.table){
+    tc.appendChild(cardEl(c, chosen.has(c.id)?'chosen':'', () => {
+      if (!selCard) return toast('Önce elinden kart seç');
+      chosen.has(c.id) ? chosen.delete(c.id) : chosen.add(c.id);
+      renderGame();
+    }));
+  }
+  if (!state.table.length) tc.innerHTML='<span style="opacity:.7">masa boş</span>';
+  $('dabanInfo').textContent = state.daban ? ('Daban: ' + cardName(state.daban) + ' · destede ' + state.deckLeft) : '';
+  // Elim
+  const mh=$('myHand'); mh.innerHTML='';
+  for (const c of state.myHand){
+    mh.appendChild(cardEl(c, selCard===c.id?'sel':'', () => {
+      selCard = selCard===c.id ? null : c.id;
+      chosen.clear();
+      // Vale seçilirse hepsi hazır seçili gelsin
+      if (selCard && c.rank===11) state.table.forEach(t=>chosen.add(t.id));
+      renderGame();
+    }));
+  }
+  const myTurn = state.phase==='play' && state.turn===state.mySeat;
+  const sel = state.myHand.find(c=>c.id===selCard);
+  const chosenCards = state.table.filter(c=>chosen.has(c.id));
+  $('btnYe').disabled = !(myTurn && sel && validCapture(sel, chosenCards, state.table));
+  $('btnThrow').disabled = !(myTurn && sel && !canCapture(sel, state.table));
+  $('log').textContent = state.log[state.log.length-1] || '';
+  // Olay sesi/yazısı
+  const ev = state.lastEvent;
+  if (ev){
+    $('banner').textContent = (ev.kind==='basra'||ev.kind==='kel'||ev.kind==='macSonu') ? ev.text : '';
+    const key = ev.kind + ev.text + state.handNo + state.deckLeft + state.turn;
+    if (key !== lastEventKey){
+      lastEventKey = key;
+      if (ev.kind==='basra') speak('Basra!');
+      if (ev.kind==='kel') speak('Off ya, kel yere düştü!');
+      if (ev.kind==='macSonu') speak(ev.text);
+      if (ev.kind==='yeniOyun') speak('Yeni oyun');
+    }
+  }
+  // Lobide / kesme / el sonu
+  $('lobbyBox').classList.toggle('hidden', state.phase!=='lobby');
+  if (state.phase==='lobby'){
+    $('lobbyText').innerHTML = 'Masa kodu: <b style="font-size:22px">'+state.code+'</b><br>Arkadaşını aşağıdan davet et ya da kodu gönder. Boş koltukları bot doldurur.';
+    renderInviteFriends();
+  }
+  $('cutBox').classList.toggle('hidden', state.phase!=='cut');
+  if (state.phase==='cut'){
+    const mine = state.seats[state.cutBy] && state.mySeat===state.cutBy;
+    $('cutText').textContent = mine ? 'Desteyi kes: kaydır, kes.' : state.seats[state.cutBy].name + ' desteyi kesiyor…';
+    $('btnCut').disabled = !mine; $('cutRange').disabled = !mine;
+  }
+  const he=$('handEndBox');
+  if ((state.phase==='handEnd'||state.phase==='matchEnd') && state.handResult){
+    he.classList.remove('hidden');
+    const r=state.handResult;
+    const det=t=>{const d=r.detail[t];return 'Kart:'+d.kartSayisi+(d.cogunluk?' (+13)':'')+' Basra:'+(d.basra/10)+' (+'+d.basra+') Sinek2:+'+d.sinek2+' Karo10:+'+d.karo10+' As:+'+d.as+' Vale:+'+d.vale;};
+    he.innerHTML = '<b>'+(state.phase==='matchEnd' ? state.lastEvent.text : state.handNo+'. oyun bitti')+'</b>' +
+      '<p>Takım 1: <b>'+r.scores[0]+'</b> puan<br><small>'+det(0)+'</small></p><div class="captured" id="cap0"></div>' +
+      '<p>Takım 2: <b>'+r.scores[1]+'</b> puan<br><small>'+det(1)+'</small></p><div class="captured" id="cap1"></div>' +
+      '<p>Maç: <b>'+r.matchScore[0]+' - '+r.matchScore[1]+'</b> / hedef '+state.target+'</p>' +
+      (state.phase==='handEnd' ? '<button id="btnNext" style="width:100%">Yeni Oyun</button>' : '');
+    r.captured[0].forEach(c=>$('cap0').appendChild(cardEl(c)));
+    r.captured[1].forEach(c=>$('cap1').appendChild(cardEl(c)));
+    const nb=$('btnNext'); if (nb) nb.onclick=()=>send({type:'nextHand'});
+  } else he.classList.add('hidden');
+}
+
+$('btnRegister').onclick = () => { me=$('username').value.trim(); send({type:'register', username:me}); };
+$('username').value = me;
+$('btnLogout').onclick = () => { localStorage.removeItem('basraName'); location.reload(); };
+$('btnSearch').onclick = () => send({type:'search', query:$('searchQ').value});
+$('btnCreate').onclick = () => send({type:'createRoom', target:+$('target').value});
+$('btnJoin').onclick = () => send({type:'joinCode', code:$('joinCode').value});
+$('btnStart').onclick = () => send({type:'startMatch'});
+$('btnLeave').onclick = () => send({type:'leaveRoom'});
+$('btnCut').onclick = () => send({type:'cut', at:+$('cutRange').value});
+$('btnYe').onclick = () => { send({type:'play', cardId:selCard, chosenIds:[...chosen]}); selCard=null; chosen.clear(); };
+$('btnThrow').onclick = () => { send({type:'play', cardId:selCard, chosenIds:[]}); selCard=null; chosen.clear(); };
+connect();
+</script>
+</body>
+</html>
