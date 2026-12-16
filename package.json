@@ -1,0 +1,19 @@
+{
+  "name": "basra-online",
+  "version": "1.0.0",
+  "description": "Basra online kart oyunu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
