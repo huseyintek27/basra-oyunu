@@ -89,7 +89,8 @@ let roomSeq = 0;
 
 function makeRoom(host, target) {
   const id = 'R' + (++roomSeq);
-  const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPRSTUVYZ'[Math.floor(Math.random() * 22)]).join('');
+  const ABC = 'ABCDEFGHJKLMNPRSTUVYZ';
+  const code = Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
   const room = {
     id, code, target: target || 151, host,
     seats: [host, null, null, null], // koltuk 0..3, takımlar 0&2, 1&3
@@ -97,7 +98,7 @@ function makeRoom(host, target) {
     matchScore: [0, 0], phase: 'lobby', // lobby|cut|play|handEnd|matchEnd
     deck: [], table: [], hands: [[], [], [], []], captured: [[], []], basras: [0, 0],
     basraCards: [[], []], turn: 0, lastCapturer: null, daban: null,
-    log: [], lastEvent: null, cutBy: null, playsThisRound: 0, prevValeClear: false,
+    log: [], lastEvent: null, eventSeq: 0, lastPlay: null, cutBy: null, playsThisRound: 0, prevValeClear: false,
   };
   rooms.set(id, room);
   return room;
@@ -120,8 +121,11 @@ function publicState(room, forUser) {
     capturedCounts: room.captured.map(c => c.length), basras: room.basras,
     deckLeft: room.deck.length, log: room.log.slice(-6), lastEvent: room.lastEvent,
     cutBy: room.cutBy, handResult: room.handResult || null, matchWinner: room.matchWinner ?? null,
+    eventSeq: room.eventSeq, lastPlay: room.lastPlay, host: room.host,
+    basraCards: room.basraCards,
   };
 }
+function setEvent(room, ev) { room.lastEvent = ev; room.eventSeq++; }
 function broadcast(room) {
   for (const s of room.seats) if (s) sendTo(s, publicState(room, s));
 }
@@ -145,11 +149,17 @@ function startHand(room) {
   room.table = []; room.hands = [[], [], [], []]; room.captured = [[], []];
   room.basras = [0, 0]; room.basraCards = [[], []]; room.lastCapturer = null;
   room.handResult = null; room.playsThisRound = 0; room.prevValeClear = false;
-  room.phase = 'cut';
+  room.phase = 'shuffle';
   room.cutBy = (room.dealer + 1) % 4; // dağıtanın solu keser
-  room.lastEvent = { kind: 'yeniOyun', text: room.handNo + '. oyun — ' + seatName(room, room.dealer) + ' dağıtıyor, ' + seatName(room, room.cutBy) + ' kesiyor' };
+  setEvent(room, { kind: 'yeniOyun', text: room.handNo + '. oyun — ' + seatName(room, room.dealer) + ' dağıtıyor, ' + seatName(room, room.cutBy) + ' kesiyor' });
   broadcast(room);
-  maybeBotCut(room);
+  setTimeout(() => {
+    if (room.phase !== 'shuffle') return;
+    room.phase = 'cut';
+    setEvent(room, { kind: 'kesme', text: seatName(room, room.cutBy) + ' desteyi kesiyor' });
+    broadcast(room);
+    maybeBotCut(room);
+  }, 2000);
 }
 function doCut(room, at) {
   const n = room.deck.length;
@@ -167,11 +177,17 @@ function doCut(room, at) {
     room.table.push(c);
   }
   dealRound(room);
-  room.phase = 'play';
+  room.phase = 'dealing';
   room.turn = (room.dealer + 1) % 4;
-  room.lastEvent = { kind: 'dagitildi', text: 'Kağıtlar dağıtıldı. Daban: ' + cardName(room.daban) };
+  setEvent(room, { kind: 'dagitiliyor', text: 'Kağıtlar dağıtılıyor. Daban: ' + cardName(room.daban) });
   broadcast(room);
-  maybeBotPlay(room);
+  setTimeout(() => {
+    if (room.phase !== 'dealing') return;
+    room.phase = 'play';
+    setEvent(room, { kind: 'dagitildi', text: 'Kağıtlar dağıtıldı. Daban: ' + cardName(room.daban) });
+    broadcast(room);
+    maybeBotPlay(room);
+  }, 3400);
 }
 function dealRound(room) {
   // Sağdan başlayarak tek tek 4'er
@@ -235,7 +251,7 @@ function applyPlay(room, seat, cardId, chosenIds) {
     }
     if (!(room.playsThisRound === 15)) room.prevValeClear = false;
   }
-  room.lastEvent = event;
+  setEvent(room, event); room.lastPlay = { seat, card, capturedIds: chosen.map(c=>c.id), kind: event.kind };
   room.log.push(event.text);
 
   // Tur bitti mi?
@@ -243,10 +259,13 @@ function applyPlay(room, seat, cardId, chosenIds) {
     if (room.deck.length >= 16) {
       dealRound(room);
       room.turn = (seat + 1) % 4;
-      broadcast(room); maybeBotPlay(room);
+      if (event.kind === 'basra' || event.kind === 'kel') setEvent(room, { ...event, text: event.text + ' · Yeni kağıtlar dağıtıldı' });
+      else setEvent(room, { kind: 'yeniTur', text: 'Yeni kağıtlar dağıtıldı' });
+      broadcast(room);
+      setTimeout(() => maybeBotPlay(room), 1500);
       return null;
     }
-    return endHand(room);
+    return endHand(room, event);
   }
   room.turn = (seat + 1) % 4;
   broadcast(room);
@@ -254,7 +273,7 @@ function applyPlay(room, seat, cardId, chosenIds) {
   return null;
 }
 
-function endHand(room) {
+function endHand(room, prevEvent) {
   // Yerde kalanlar son yiyene
   if (room.table.length && room.lastCapturer !== null) {
     room.captured[room.lastCapturer % 2].push(...room.table);
@@ -270,10 +289,16 @@ function endHand(room) {
   if ((a >= room.target || b >= room.target) && a !== b) {
     room.phase = 'matchEnd';
     room.matchWinner = a > b ? 0 : 1;
-    room.lastEvent = { kind: 'macSonu', text: 'Maçı ' + (room.matchWinner === 0 ? '1. takım' : '2. takım') + ' kazandı! ' + a + ' - ' + b + ' Tebrikler!' };
+    const macText = 'Maçı ' + (room.matchWinner === 0 ? '1. takım' : '2. takım') + ' kazandı! ' + a + ' - ' + b + ' Tebrikler!';
+    if (prevEvent && (prevEvent.kind === 'kel' || prevEvent.kind === 'basra'))
+      setEvent(room, { ...prevEvent, text: prevEvent.text + ' · ' + macText });
+    else setEvent(room, { kind: 'macSonu', text: macText });
   } else {
     room.phase = 'handEnd';
-    room.lastEvent = { kind: 'elSonu', text: room.handNo + '. oyun bitti: ' + scores[0] + ' - ' + scores[1] + ' (maç: ' + a + ' - ' + b + ')' };
+    const elText = room.handNo + '. oyun bitti: ' + scores[0] + ' - ' + scores[1] + ' (maç: ' + a + ' - ' + b + ')';
+    if (prevEvent && (prevEvent.kind === 'kel' || prevEvent.kind === 'basra'))
+      setEvent(room, { ...prevEvent, text: prevEvent.text + ' · ' + elText });
+    else setEvent(room, { kind: 'elSonu', text: elText });
   }
   broadcast(room);
   return null;
@@ -328,8 +353,8 @@ wss.on('connection', ws => {
     const err = text => send(ws, { type: 'error', text });
 
     if (m.type === 'register') {
-      const name = String(m.username || '').trim();
-      if (!/^[\p{L}\p{N}_]{3,16}$/u.test(name)) return err('İsim 3-16 harf/rakam olmalı (örn. Hüso27)');
+      const name = String(m.username || '').trim().replace(/\s+/g, ' ');
+      if (!/^[\p{L}\p{N}_. ]{3,20}$/u.test(name)) return err('İsim 3-20 harf/rakam olmalı (örn. Hüso27)');
       const existing = players.get(name);
       if (existing && existing.ws && existing.ws !== ws) return err('Bu isim alınmış, başka isim seç');
       if (!existing) players.set(name, { username: name, ws, friends: new Set(), requests: new Set(), roomId: null });
@@ -364,8 +389,9 @@ wss.on('connection', ws => {
       friendState(me); friendState(from);
       return;
     }
+    if (m.type === 'friendDecline') { P.requests.delete(m.from); friendState(me); return; }
     if (m.type === 'createRoom') {
-      const room = makeRoom(me, [51, 101, 151, 201, 301].includes(m.target) ? m.target : 151);
+      const t = Math.floor(+m.target); const room = makeRoom(me, (t >= 21 && t <= 1001) ? t : 151);
       P.roomId = room.id;
       return broadcast(room);
     }
@@ -418,7 +444,7 @@ wss.on('connection', ws => {
     }
     if (m.type === 'leaveRoom') {
       const room = rooms.get(P.roomId);
-      if (room) { const i = room.seats.indexOf(me); if (i >= 0) room.seats[i] = null; broadcast(room); }
+      if (room) { const i = room.seats.indexOf(me); if (i >= 0) room.seats[i] = null; broadcast(room); maybeBotPlay(room); maybeBotCut(room); }
       P.roomId = null;
       return send(ws, { type: 'leftRoom' });
     }
@@ -434,4 +460,4 @@ wss.on('connection', ws => {
 });
 
 if (require.main === module) server.listen(PORT, () => console.log('Basra online: http://localhost:' + PORT));
-module.exports = { validCapture, anyCapture, scoreHand, newDeck };
+module.exports = { validCapture, anyCapture, scoreHand, newDeck, _test: { makeRoom, applyPlay, rooms, players } };
