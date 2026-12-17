@@ -2,337 +2,828 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Basra Online</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; font-family: system-ui, sans-serif; background:#5a0f0f; color:#fff; }
-  #app { max-width:520px; margin:0 auto; padding:10px; }
-  h1 { text-align:center; margin:8px 0; font-size:26px; letter-spacing:2px; }
-  .card-box { background:#7a1616; border:2px solid #a33; border-radius:14px; padding:14px; margin:10px 0; }
-  input, select { width:100%; padding:12px; font-size:17px; border-radius:10px; border:none; margin:6px 0; }
-  button { padding:12px 16px; font-size:16px; font-weight:700; border:none; border-radius:10px; background:#f5c542; color:#3a2400; cursor:pointer; }
-  button:disabled { opacity:.35; }
-  button.ghost { background:#fff2; color:#fff; }
-  .row { display:flex; gap:8px; align-items:center; }
-  .row > * { flex:1; }
-  .dot { width:11px; height:11px; border-radius:50%; background:#888; display:inline-block; flex:none !important; }
-  .dot.on { background:#2ecc71; box-shadow:0 0 6px #2ecc71; }
-  .friend { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #fff2; }
-  .friend b { flex:1; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; color:#fff; overflow:hidden;
+    background:
+      radial-gradient(ellipse 120% 70% at 50% 30%, #7d1a12 0%, #4d0d09 55%, #2b0605 100%); }
+  #app { max-width:520px; margin:0 auto; height:100dvh; display:flex; flex-direction:column; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); position:relative; }
+  h1.logo { text-align:center; margin:6px 0 2px; font-size:30px; letter-spacing:4px; font-family:Georgia,serif;
+    color:#f6d488; text-shadow:0 2px 0 #5c2e08, 0 4px 14px #000c; }
+  .sub { text-align:center; opacity:.85; font-size:13px; margin-bottom:8px; }
+  .panel { background:linear-gradient(180deg,#6d140e,#52100b); border:1px solid #c89b4a66; border-radius:16px;
+    padding:14px; margin:8px 0; box-shadow:0 8px 24px #000a, inset 0 1px 0 #ffffff22; }
+  .panel h3 { margin:2px 0 8px; font-size:16px; color:#f6d488; }
+  input,select { width:100%; padding:12px; font-size:17px; border-radius:10px; border:1px solid #c89b4a88;
+    background:#fff8ec; color:#2b1503; margin:5px 0; }
+  button { padding:12px 16px; font-size:16px; font-weight:800; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(180deg,#ffd968,#e8a91c); color:#3a2400; box-shadow:0 3px 0 #9a6a08, 0 6px 14px #0008; }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 #9a6a08; }
+  button:disabled { opacity:.35; box-shadow:none; }
+  button.ghost { background:#ffffff1c; color:#fff; box-shadow:inset 0 0 0 1px #ffffff44; }
+  button.green { background:linear-gradient(180deg,#5fd97a,#1f9d46); color:#062b12; box-shadow:0 3px 0 #0f5c28, 0 6px 14px #0008; }
+  .row { display:flex; gap:8px; align-items:center; } .row>*{flex:1;}
+  .dot { width:11px; height:11px; border-radius:50%; background:#8a8a8a; display:inline-block; flex:none!important; }
+  .dot.on { background:#2ecc71; box-shadow:0 0 7px #2ecc71; }
+  .friend { display:flex; align-items:center; gap:8px; padding:8px 2px; border-bottom:1px solid #ffffff22; }
+  .friend b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .friend button { flex:none; padding:8px 12px; font-size:14px; }
-  /* Masa */
-  #table { background: radial-gradient(ellipse at center, #a01c1c 0%, #6d0f0f 75%); border:10px solid #4a2c14; border-radius:50%/42%; min-height:300px; padding:26px 18px; position:relative; margin:8px 0; }
-  .seat { text-align:center; font-size:14px; font-weight:700; }
-  .seat .turn { color:#f5c542; }
-  .seat small { display:block; font-weight:400; opacity:.85; }
-  #mid { display:flex; justify-content:space-between; align-items:center; }
-  #tableCards { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; min-height:78px; align-content:center; padding:6px; }
-  .pcard { width:46px; height:66px; background:#fff; color:#111; border-radius:6px; position:relative; font-weight:800; font-size:15px; padding:3px 4px; box-shadow:0 2px 5px #0008; cursor:pointer; user-select:none; flex:none; }
-  .pcard.red { color:#c0392b; }
-  .pcard .big { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; }
-  .pcard.sel { outline:3px solid #f5c542; transform:translateY(-8px); }
-  .pcard.chosen { outline:3px solid #2ecc71; transform:translateY(-5px); }
-  .pcard.back { background:repeating-linear-gradient(45deg,#1c3f7c 0 6px,#2a55a5 6px 12px); color:#fff; }
-  #myHand { display:flex; gap:6px; justify-content:center; padding:12px 0 4px; min-height:84px; }
-  #myHand .pcard { width:56px; height:80px; font-size:17px; }
-  #banner { text-align:center; font-size:20px; font-weight:900; color:#f5c542; min-height:26px; }
-  #log { font-size:13px; opacity:.9; text-align:center; min-height:18px; }
-  .scorebar { display:flex; justify-content:space-between; font-weight:800; font-size:16px; }
-  .hidden { display:none !important; }
-  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#111d; padding:12px 18px; border-radius:12px; font-weight:700; z-index:9; }
-  .captured { display:flex; flex-wrap:wrap; gap:3px; }
-  .captured .pcard { width:30px; height:44px; font-size:11px; cursor:default; }
-  .captured .pcard .big { font-size:15px; }
+  .hidden { display:none!important; }
+  .scroll { overflow-y:auto; flex:1; min-height:0; }
+  #connPill { position:absolute; top:8px; right:10px; font-size:11px; font-weight:700; padding:4px 9px;
+    border-radius:99px; background:#00000066; border:1px solid #ffffff33; z-index:30; }
+  #connPill.ok { color:#7be495; } #connPill.bad { color:#ffd166; }
+  #loginError { color:#ffd166; font-weight:800; min-height:22px; margin:4px 0; }
+  .targets { display:flex; gap:6px; margin:6px 0; }
+  .targets button { flex:1; padding:10px 0; font-size:15px; background:#ffffff1c; color:#fff; box-shadow:inset 0 0 0 1px #ffffff44; }
+  .targets button.sel { background:linear-gradient(180deg,#ffd968,#e8a91c); color:#3a2400; }
+
+  /* ---------- Masa ---------- */
+  #game { flex:1; display:flex; flex-direction:column; min-height:0; }
+  #scorebar { display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:900; font-size:15px; padding:2px 2px 4px; }
+  .scorechip { background:#00000055; border:1px solid #c89b4a66; border-radius:99px; padding:4px 12px; white-space:nowrap; }
+  .scorechip b { color:#f6d488; font-size:18px; }
+  #roomInfo { font-size:12px; opacity:.9; text-align:center; }
+  #tableWrap { flex:1; min-height:0; position:relative; padding:4px 2px; }
+  #table { position:absolute; inset:2px; border-radius:46% / 38%;
+    background:
+      radial-gradient(ellipse at 50% 42%, #b3231a 0%, #8f1811 46%, #6d100b 78%, #570c08 100%);
+    border:14px solid #4a2a12;
+    box-shadow: inset 0 0 0 3px #c89b4a88, inset 0 0 60px #00000088, 0 14px 34px #000c, inset 0 2px 0 #ffffff33;
+    outline:3px solid #2e1a08; }
+  #table::before { content:''; position:absolute; inset:10px; border-radius:46%/38%;
+    border:2px solid #f6d48833; pointer-events:none; }
+  #table::after { content:'♠ BASRA ♠'; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    font-family:Georgia,serif; letter-spacing:3px; font-size:19px; color:#ffffff14; font-weight:900; pointer-events:none; white-space:nowrap; }
+  .cloth { position:absolute; inset:0; border-radius:inherit; opacity:.5; pointer-events:none;
+    background:repeating-linear-gradient(0deg,#ffffff08 0 2px,transparent 2px 4px),
+               repeating-linear-gradient(90deg,#00000010 0 2px,transparent 2px 4px); }
+  .seat { position:absolute; text-align:center; z-index:5; width:118px; margin-left:-59px; }
+  .seat .plate { display:inline-block; background:linear-gradient(180deg,#3a1c0cd9,#241105d9); border:1px solid #c89b4a99;
+    border-radius:99px; padding:3px 11px; font-weight:800; font-size:13px; max-width:118px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-shadow:0 3px 8px #000a; }
+  .seat.turn .plate { border-color:#ffd968; color:#ffd968; box-shadow:0 0 0 2px #ffd96888, 0 0 16px #ffd96866; }
+  .seat .meta { font-size:11px; opacity:.95; text-shadow:0 1px 3px #000; margin-top:2px; }
+  .seat .backs { display:flex; justify-content:center; margin-top:3px; height:44px; }
+  .seat .backs .pcard { margin-left:-16px; } .seat .backs .pcard:first-child{margin-left:0;}
+  #seatTop { left:50%; top:8px; }
+  #seatLeft { left:64px; top:44%; transform:translateY(-50%); }
+  #seatRight { left:calc(100% - 64px); top:44%; transform:translateY(-50%); }
+  #seatMe { left:50%; bottom:6px; }
+  .chair { position:absolute; width:64px; height:26px; border-radius:12px 12px 6px 6px; z-index:1;
+    background:linear-gradient(180deg,#5a3418,#3a200c); border:2px solid #2a1707; box-shadow:0 6px 14px #000a; }
+  #chairTop{left:50%;top:-8px;transform:translateX(-50%);}
+  #chairLeft{left:-6px;top:44%;transform:translateY(-50%) rotate(90deg);}
+  #chairRight{right:-6px;top:44%;transform:translateY(-50%) rotate(-90deg);}
+  #chairMe{left:50%;bottom:-8px;transform:translateX(-50%) rotate(180deg);}
+
+  #center { position:absolute; left:50%; top:50%; transform:translate(-50%,-52%); width:62%; z-index:4;
+    display:flex; flex-direction:column; align-items:center; gap:5px; }
+  #tableCards { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-content:center; min-height:72px; max-width:270px; }
+  #deckRow { display:flex; align-items:flex-end; gap:14px; justify-content:center; }
+  .deckbox { text-align:center; font-size:11px; font-weight:700; text-shadow:0 1px 3px #000; }
+  .deckstack { position:relative; width:40px; height:56px; margin:0 auto 2px; }
+  .deckstack .pcard { position:absolute; left:0; top:0; }
+  .pile { position:absolute; z-index:4; text-align:center; font-size:11px; font-weight:800; text-shadow:0 1px 3px #000; }
+  .pile .stack { position:relative; width:38px; height:54px; margin:0 auto 2px; }
+  .pile .stack .pcard { position:absolute; left:0; top:0; }
+  #pileUs { left:16%; bottom:12%; } #pileThem { right:16%; top:13%; }
+  .pile .basraMini { display:flex; gap:2px; justify-content:center; margin-top:2px; }
+
+  /* ---------- Kartlar ---------- */
+  .pcard { width:48px; height:68px; border-radius:6px; background:#fff; position:relative; flex:none;
+    box-shadow:0 3px 7px #000a, inset 0 0 0 1px #0002; user-select:none; -webkit-user-select:none; overflow:hidden; }
+  .pcard svg { width:100%; height:100%; display:block; }
+  .pcard.small { width:30px; height:43px; border-radius:4px; }
+  .pcard.mini { width:24px; height:34px; border-radius:3px; }
+  .pcard.backS { width:30px; height:43px; border-radius:4px; }
+  #myHand { display:flex; gap:7px; justify-content:center; align-items:flex-end; min-height:118px; padding:8px 0 2px; }
+  #myHand .pcard { width:76px; height:108px; border-radius:9px; cursor:pointer; transition:transform .15s; }
+  #myHand .pcard.sel { transform:translateY(-14px); outline:3px solid #ffd968; box-shadow:0 10px 20px #000c, 0 0 18px #ffd96888; }
+  #myHand .pcard.hint { outline:3px solid #2ecc71; animation:pulse .7s infinite alternate; }
+  #tableCards .pcard { cursor:pointer; transition:transform .15s; }
+  #tableCards .pcard.chosen { outline:3px solid #2ecc71; transform:translateY(-7px); box-shadow:0 9px 16px #000c,0 0 16px #2ecc7188; }
+  #tableCards .pcard.canTake { outline:2px dashed #ffd968aa; }
+  #tableCards .pcard.lastThrown { outline:2px solid #fff; }
+  @keyframes pulse { from{transform:translateY(0)} to{transform:translateY(-7px)} }
+  @keyframes dealIn { from{transform:translateY(-46px) scale(.6) rotate(-8deg); opacity:0} to{transform:none; opacity:1} }
+  .dealIn { animation:dealIn .38s ease both; }
+  @keyframes popIn { from{transform:scale(.5); opacity:0} to{transform:scale(1); opacity:1} }
+  .popIn { animation:popIn .3s ease both; }
+
+  #hint { text-align:center; font-size:14px; font-weight:700; min-height:20px; color:#ffe9a8; text-shadow:0 1px 3px #000; }
+  #log { text-align:center; font-size:13px; opacity:.92; min-height:17px; }
+  #actions { display:flex; gap:10px; padding:5px 2px 2px; }
+  #btnYe { flex:1.4; font-size:21px; padding:14px; }
+  #btnThrow { flex:1; font-size:17px; }
+  #banner { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); z-index:20; pointer-events:none;
+    font-family:Georgia,serif; font-size:34px; font-weight:900; color:#ffd968; text-align:center; width:94%;
+    text-shadow:0 3px 0 #7a3b00, 0 6px 22px #000; opacity:0; transition:opacity .25s; }
+  #banner.show { opacity:1; }
+  .balloon { position:absolute; bottom:-70px; width:38px; height:48px; border-radius:50% 50% 50% 50%/55% 55% 45% 45%;
+    z-index:19; pointer-events:none; animation:floatUp 2.8s ease-in forwards; box-shadow:inset -6px -8px 12px #0003, inset 6px 8px 12px #fff5; }
+  .balloon::after { content:''; position:absolute; left:50%; top:100%; width:1px; height:44px; background:#ffffff88; }
+  @keyframes floatUp { to{ transform:translateY(-112dvh) rotate(9deg); } }
+
+  /* Karıştırma / kesme */
+  #ritual { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:8; text-align:center; width:92%; }
+  #ritual .rtext { font-weight:900; font-size:17px; color:#ffe9a8; text-shadow:0 2px 6px #000; margin-bottom:12px; }
+  .tarak { display:flex; justify-content:center; gap:26px; height:92px; }
+  .tarak .half { position:relative; width:58px; }
+  .tarak .pcard { position:absolute; left:6px; top:0; width:46px; height:66px; }
+  .tarak .half.l .pcard { animation:riffleL .34s infinite alternate ease-in-out; }
+  .tarak .half.r .pcard { animation:riffleR .34s infinite alternate ease-in-out; }
+  @keyframes riffleL { from{transform:rotate(-13deg) translateX(-4px)} to{transform:rotate(-3deg) translate(9px,7px)} }
+  @keyframes riffleR { from{transform:rotate(13deg) translateX(4px)} to{transform:rotate(3deg) translate(-9px,7px)} }
+  #cutUI input[type=range] { width:78%; accent-color:#ffd968; height:34px; }
+  .cutstacks { display:flex; justify-content:center; gap:18px; height:78px; align-items:flex-start; }
+  .cutstacks .pcard { width:46px; height:66px; }
+
+  .overlay { position:absolute; inset:0; z-index:25; background:#1c0402b8; display:flex; align-items:center; justify-content:center; padding:12px; }
+  .overlay .panel { width:100%; max-height:94%; overflow-y:auto; margin:0; }
+  .captured { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0; }
+  .basraRow { display:flex; gap:4px; align-items:center; margin:4px 0 10px; }
+  .basraRow .pcard { outline:2px solid #ffd968; }
+  .seatlist div { padding:6px 2px; border-bottom:1px solid #ffffff22; font-weight:700; }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#111e; color:#fff;
+    padding:12px 18px; border-radius:12px; font-weight:800; z-index:60; max-width:92vw; text-align:center; }
+  .rules { font-size:13px; line-height:1.55; opacity:.95; }
 </style>
 </head>
 <body>
 <div id="app">
-  <h1>♠ BASRA ♠</h1>
+  <div id="connPill" class="bad">Bağlanıyor…</div>
+  <button id="btnSound" class="ghost" style="position:absolute;top:34px;right:10px;z-index:30;padding:5px 10px;font-size:13px">🔊 Ses</button>
 
-  <div id="login" class="card-box">
-    <p>Kendine bir isim koy (örn. <b>Hüso27</b>). Arkadaşın seni bu isimle bulacak.</p>
-    <input id="username" placeholder="İsmin" maxlength="16" autocomplete="off">
-    <button id="btnRegister" style="width:100%">Oyuna Gir</button>
+  <!-- Giriş -->
+  <div id="login" class="scroll">
+    <h1 class="logo">♠ BASRA ♠</h1>
+    <div class="sub">Kahvehane masası · 2'ye 2 · arkadaşlarınla oyna</div>
+    <div class="panel">
+      <h3>Kendine bir isim koy</h3>
+      <p style="margin:4px 0">Örn. <b>Hüso27</b>. Arkadaşın seni bu isimle arayıp bulacak. Boşluk da olur.</p>
+      <input id="username" placeholder="İsmin (örn. Haso27)" maxlength="20" autocomplete="off">
+      <p id="loginError"></p>
+      <button id="btnRegister" style="width:100%;font-size:19px">Oyuna Gir</button>
+      <p id="connStatus" style="opacity:.9;text-align:center">Bağlanıyor… ilk açılış 30-60 saniye sürebilir, bekle.</p>
+    </div>
+    <div class="panel rules">
+      <b style="color:#f6d488">Nasıl oynanır?</b><br>
+      Sayı kartı, yerde toplamı kendisine eşit kartları yer (9, 5+4'ü alır). Kız kızı, Papaz papazı yer.
+      Vale yerdeki her şeyi alır. Yeri Vale'siz temizlemek <b>Basra</b> (+10).
+      Puan: 26'dan çok kart +13, Sinek 2 = 2, Karo 10 = 3, As ve Vale 1'er.
+    </div>
   </div>
 
-  <div id="home" class="hidden">
-    <div class="card-box">
-      <div class="row"><b id="meName"></b><button class="ghost" id="btnLogout">İsim değiştir</button></div>
-    </div>
-    <div class="card-box">
-      <b>Arkadaş ara</b>
-      <div class="row"><input id="searchQ" placeholder="örn. Haso27"><button id="btnSearch">Ara</button></div>
-      <div id="searchResults"></div>
-      <div id="requests"></div>
-      <b>Arkadaşlarım</b>
-      <div id="friends"></div>
-    </div>
-    <div class="card-box">
-      <b>Yeni masa kur</b>
-      <div class="row">
-        <select id="target"><option>51</option><option>101</option><option selected>151</option><option>201</option><option>301</option></select>
-        <button id="btnCreate">Masa Kur</button>
-      </div>
-      <b>Kodla gir</b>
-      <div class="row"><input id="joinCode" placeholder="5 harfli kod" maxlength="5" style="text-transform:uppercase"><button id="btnJoin">Gir</button></div>
+  <!-- Ana ekran -->
+  <div id="home" class="hidden scroll">
+    <h1 class="logo">♠ BASRA ♠</h1>
+    <div class="panel">
+      <div class="row"><b id="meName" style="font-size:18px"></b><button class="ghost" id="btnLogout" style="flex:none">İsim değiştir</button></div>
     </div>
     <div id="invites"></div>
+    <div class="panel">
+      <h3>Arkadaş ara</h3>
+      <div class="row"><input id="searchQ" placeholder="örn. Haso27" style="flex:1.6"><button id="btnSearch">Ara</button></div>
+      <div id="searchResults"></div>
+      <div id="requests"></div>
+      <h3 style="margin-top:12px">Arkadaşlarım</h3>
+      <div id="friends"></div>
+    </div>
+    <div class="panel">
+      <h3>Yeni masa kur — kaçta bitsin?</h3>
+      <div class="targets" id="targets"></div>
+      <div class="row"><input id="customTarget" type="number" min="21" max="1001" placeholder="Başka sayı (örn. 151)"><button id="btnCreate" style="flex:1.2">Masa Kur</button></div>
+      <h3 style="margin-top:12px">Kodla masaya gir</h3>
+      <button id="btnQuick" class="green" style="width:100%;margin:8px 0">🤖 Botlarla Hemen Oyna</button>
+      <div class="row"><input id="joinCode" placeholder="5 harfli kod" maxlength="5" style="text-transform:uppercase;flex:1.6"><button id="btnJoin">Gir</button></div>
+    </div>
   </div>
 
+  <!-- Oyun -->
   <div id="game" class="hidden">
-    <div class="scorebar"><span id="scoreA"></span><span id="roomInfo"></span><span id="scoreB"></span></div>
-    <div id="banner"></div>
-    <div id="table">
-      <div class="seat" id="seat2"></div>
-      <div id="mid">
-        <div class="seat" id="seat1"></div>
-        <div style="flex:1">
-          <div id="tableCards"></div>
-          <div style="text-align:center;font-size:13px" id="dabanInfo"></div>
-        </div>
-        <div class="seat" id="seat3"></div>
-      </div>
-      <div class="seat" id="seat0"></div>
+    <div id="scorebar">
+      <span class="scorechip">Biz <b id="scoreUs">0</b></span>
+      <span id="roomInfo"></span>
+      <span class="scorechip">Onlar <b id="scoreThem">0</b></span>
     </div>
-    <div id="log"></div>
+    <div id="tableWrap">
+      <div id="table">
+        <div class="cloth"></div>
+        <div class="chair" id="chairTop"></div><div class="chair" id="chairLeft"></div>
+        <div class="chair" id="chairRight"></div><div class="chair" id="chairMe"></div>
+        <div class="seat" id="seatTop"></div>
+        <div class="seat" id="seatLeft"></div>
+        <div class="seat" id="seatRight"></div>
+        <div class="seat" id="seatMe"></div>
+        <div class="pile" id="pileUs"></div>
+        <div class="pile" id="pileThem"></div>
+        <div id="center">
+          <div id="tableCards"></div>
+          <div id="deckRow"></div>
+        </div>
+        <div id="ritual" class="hidden"></div>
+        <div id="banner"></div>
+      </div>
+      <div id="lobbyOverlay" class="overlay hidden"><div class="panel" id="lobbyPanel"></div></div>
+      <div id="endOverlay" class="overlay hidden"><div class="panel" id="endPanel"></div></div>
+    </div>
+    <div id="hint"></div>
     <div id="myHand"></div>
-    <div class="row">
-      <button id="btnYe" disabled>Ye</button>
+    <div id="actions">
+      <button id="btnYe" class="green" disabled>Ye</button>
       <button id="btnThrow" class="ghost" disabled>Yere At</button>
     </div>
-    <div class="card-box" id="lobbyBox">
-      <div id="lobbyText"></div>
-      <div id="inviteFriends"></div>
-      <div class="row" style="margin-top:8px">
-        <button id="btnStart">Maçı Başlat</button>
-        <button id="btnLeave" class="ghost">Masadan Kalk</button>
-      </div>
-    </div>
-    <div class="card-box hidden" id="cutBox">
-      <p id="cutText"></p>
-      <input type="range" id="cutRange" min="1" max="51" value="26">
-      <button id="btnCut" style="width:100%">Buradan Kes</button>
-    </div>
-    <div class="card-box hidden" id="handEndBox"></div>
+    <div id="log"></div>
   </div>
 </div>
 <div id="toast" class="hidden"></div>
-
 <script>
 const $ = id => document.getElementById(id);
-let ws, me = localStorage.getItem('basraName') || '';
-let state = null, friends = [], selCard = null, chosen = new Set(), lastEventKey = '';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(){try{return localStorage.getItem('basraName')||''}catch(e){return ''}},
+  set(v){try{localStorage.setItem('basraName',v)}catch(e){}},
+  del(){try{localStorage.removeItem('basraName')}catch(e){}} };
+let ws=null, me=store.get(), pending=[], connected=false;
+const joinCodeParam=(new URLSearchParams(location.search).get('code')||'').toUpperCase();
+let autoJoined=false, state=null, friends=[], selCard=null, chosen=new Set(), hintCards=new Set();
+let lastEventSeq=-1, hintText='', targetSel=151;
+let soundOn=true; try{ soundOn=localStorage.getItem('basraSes')!=='0'; }catch(e){}
+let dealReveal=99, dealTimer=null, redealUntil=0;
 
-const SUIT = { sinek:'♣', karo:'♦', kupa:'♥', maca:'♠' };
-const RANK = r => ({1:'A',11:'V',12:'Q',13:'K'}[r] || r);
-const cardName = c => ({sinek:'Sinek',karo:'Karo',kupa:'Kupa',maca:'Maça'}[c.suit]) + ' ' + ({1:'As',11:'Vale',12:'Kız',13:'Papaz'}[c.rank] || c.rank);
+const SUIT={sinek:'♣',karo:'♦',kupa:'♥',maca:'♠'};
+const SUITNAME={sinek:'Sinek',karo:'Karo',kupa:'Kupa',maca:'Maça'};
+const RANKNAME=r=>({1:'As',11:'Vale',12:'Kız',13:'Papaz'}[r]||r);
+const RANK=r=>({1:'A',11:'V',12:'Q',13:'K'}[r]||r);
+const cardName=c=>SUITNAME[c.suit]+' '+RANKNAME(c.rank);
+const isRed=c=>c.suit==='karo'||c.suit==='kupa';
 
-function toast(t){ const el=$('toast'); el.textContent=t; el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),2600); }
-function speak(text){
-  try { const u = new SpeechSynthesisUtterance(text); u.lang='tr-TR'; u.rate=0.95; speechSynthesis.speak(u); } catch(e){}
+/* ---------- Kart çizimi (SVG, özgün) ---------- */
+const PIPS={2:[[50,30],[50,110]],3:[[50,28],[50,70],[50,112]],
+ 4:[[32,30],[68,30],[32,110],[68,110]],5:[[32,30],[68,30],[50,70],[32,110],[68,110]],
+ 6:[[32,28],[68,28],[32,70],[68,70],[32,112],[68,112]],
+ 7:[[32,26],[68,26],[50,48],[32,70],[68,70],[32,114],[68,114]],
+ 8:[[32,26],[68,26],[32,52],[68,52],[32,88],[68,88],[32,114],[68,114]],
+ 9:[[32,24],[68,24],[32,52],[68,52],[50,70],[32,88],[68,88],[32,116],[68,116]],
+ 10:[[32,22],[68,22],[50,38],[32,54],[68,54],[32,86],[68,86],[50,102],[32,118],[68,118]]};
+function courtSVG(c){
+  const col=isRed(c)?'#b3231a':'#1d2b4f', gold='#c89b4a';
+  const robe=isRed(c)?['#a01c1c','#5f0f0f']:['#27407c','#131f3d'];
+  const skin='#f2c79b';
+  let head='';
+  if(c.rank===13){ // Papaz: taç + sakal
+    head=`<path d="M34 44 L38 26 L46 38 L50 22 L54 38 L62 26 L66 44 Z" fill="${gold}" stroke="#7a5510" stroke-width="1.6"/>
+      <circle cx="50" cy="54" r="13" fill="${skin}"/>
+      <path d="M38 58 Q50 88 62 58 Q58 76 50 78 Q42 76 38 58Z" fill="#e8e2d4"/>
+      <circle cx="45" cy="52" r="1.8" fill="#222"/><circle cx="55" cy="52" r="1.8" fill="#222"/>`;
+  } else if(c.rank===12){ // Kız: taç + saç
+    head=`<path d="M36 42 Q30 78 38 92 L44 92 Q40 66 42 50Z M64 42 Q70 78 62 92 L56 92 Q60 66 58 50Z" fill="#6b3d16"/>
+      <path d="M37 42 L41 27 L47 37 L50 25 L53 37 L59 27 L63 42Z" fill="${gold}" stroke="#7a5510" stroke-width="1.6"/>
+      <circle cx="50" cy="54" r="12.5" fill="${skin}"/>
+      <circle cx="45.5" cy="52" r="1.7" fill="#222"/><circle cx="54.5" cy="52" r="1.7" fill="#222"/>
+      <path d="M45 61 Q50 65 55 61" stroke="#b3231a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="41" cy="58" r="2.6" fill="#e88" opacity=".65"/><circle cx="59" cy="58" r="2.6" fill="#e88" opacity=".65"/>`;
+  } else { // Vale: şapka
+    head=`<path d="M34 46 Q50 22 66 46 L60 48 Q50 34 40 48Z" fill="${col}"/>
+      <path d="M32 47 Q50 39 68 47 L68 51 Q50 44 32 51Z" fill="${gold}"/>
+      <circle cx="50" cy="58" r="12" fill="${skin}"/>
+      <path d="M38 54 Q40 44 50 43 Q60 44 62 54 Q56 48 50 48 Q44 48 38 54Z" fill="#3a2410"/>
+      <circle cx="45.5" cy="57" r="1.7" fill="#222"/><circle cx="54.5" cy="57" r="1.7" fill="#222"/>
+      <path d="M45 65 Q50 69 55 65" stroke="#8a4a2a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  }
+  return `<rect x="17" y="13" width="66" height="114" rx="7" fill="${isRed(c)?'#fdf3e3':'#eef1f8'}" stroke="${gold}" stroke-width="2.4"/>
+    <rect x="21" y="17" width="58" height="106" rx="5" fill="none" stroke="${col}" stroke-width="1" opacity=".55"/>
+    <path d="M28 127 L37 82 Q50 72 63 82 L72 127Z" fill="url(#robe${c.rank}${isRed(c)?'r':'b'})"/>
+    <path d="M37 82 L50 127 L63 82 Q50 74 37 82Z" fill="${gold}" opacity=".5"/>
+    <path d="M40 80 Q50 90 60 80 L56 72 Q50 77 44 72Z" fill="#fff" stroke="${gold}"/>
+    <text x="50" y="108" font-size="21" text-anchor="middle" fill="#fff" stroke="#0006" stroke-width=".4">${SUIT[c.suit]}</text>
+    ${head}
+    <defs><linearGradient id="robe${c.rank}${isRed(c)?'r':'b'}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${robe[0]}"/><stop offset="1" stop-color="${robe[1]}"/></linearGradient></defs>`;
+}
+function cardSVG(c){
+  const col=isRed(c)?'#c0271b':'#1a1a22';
+  let center='';
+  if(c.rank>=11) center=courtSVG(c);
+  else if(c.rank===1) center=`<text x="50" y="96" font-size="72" text-anchor="middle" fill="${col}">${SUIT[c.suit]}</text>
+    <circle cx="50" cy="70" r="34" fill="none" stroke="#c89b4a" stroke-width="1.6" opacity=".7"/>`;
+  else center=PIPS[c.rank].map(([x,y])=>`<text x="${x}" y="${y+9}" font-size="25" text-anchor="middle" fill="${col}">${SUIT[c.suit]}</text>`).join('');
+  const badge = (c.suit==='sinek'&&c.rank===2)?'2 puan':(c.suit==='karo'&&c.rank===10)?'3 puan'
+    :c.rank===1?'1 puan':c.rank===11?'Joker · 1 puan':'';
+  return `<svg viewBox="0 0 100 140" aria-label="${cardName(c)}">
+    <rect width="100" height="140" fill="#fffdf6"/>
+    ${center}
+    ${badge?`<rect x="24" y="124" width="52" height="13" rx="6" fill="#3a1c0c"/><text x="50" y="134" font-size="9.5" font-weight="800" text-anchor="middle" fill="#f6d488">${badge}</text>`:''}
+    <text x="6" y="19" font-size="17" font-weight="900" fill="${col}" font-family="Georgia,serif">${RANK(c.rank)}</text>
+    <text x="7" y="35" font-size="15" fill="${col}">${SUIT[c.suit]}</text>
+    <g transform="rotate(180 50 70)">
+      <text x="6" y="19" font-size="17" font-weight="900" fill="${col}" font-family="Georgia,serif">${RANK(c.rank)}</text>
+      <text x="7" y="35" font-size="15" fill="${col}">${SUIT[c.suit]}</text>
+    </g></svg>`;
+}
+function backSVG(){
+  return `<svg viewBox="0 0 100 140"><rect width="100" height="140" fill="#fff"/>
+    <rect x="5" y="5" width="90" height="130" rx="7" fill="#1c3f7c"/>
+    <defs><pattern id="lat" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="14" height="14" fill="#1c3f7c"/><path d="M0 0H14M0 0V14" stroke="#c89b4a" stroke-width="1.5"/></pattern></defs>
+    <rect x="10" y="10" width="80" height="120" rx="5" fill="url(#lat)" stroke="#c89b4a" stroke-width="2"/>
+    <circle cx="50" cy="70" r="21" fill="#162f5e" stroke="#c89b4a" stroke-width="2.4"/>
+    <text x="50" y="80" font-size="26" text-anchor="middle" fill="#f6d488">♠</text></svg>`;
 }
 function cardEl(c, cls, onclick){
-  const d = document.createElement('div');
-  d.className = 'pcard ' + (cls||'') + ((c.suit==='karo'||c.suit==='kupa') ? ' red' : '');
-  d.innerHTML = RANK(c.rank) + SUIT[c.suit] + '<span class="big">' + (c.rank>=11 ? ({11:'🃏',12:'👸',13:'🤴'}[c.rank]) : SUIT[c.suit]) + '</span>';
-  d.title = cardName(c);
-  if (onclick) d.onclick = onclick;
+  const d=document.createElement('div');
+  d.className='pcard '+(cls||''); d.innerHTML=cardSVG(c); d.title=cardName(c);
+  if(onclick) d.onclick=onclick;
   return d;
 }
-// İstemci tarafı yeme kontrolü (sunucu da doğrular)
+function backEl(cls){
+  const d=document.createElement('div');
+  d.className='pcard '+(cls||''); d.innerHTML=backSVG();
+  return d;
+}
+
+/* ---------- Ses ---------- */
+let audioCtx=null;
+function swish(big){
+  if(!soundOn) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const dur=big?0.28:0.14, buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate);
+    const ch=buf.getChannelData(0);
+    for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*(1-i/ch.length);
+    const src=audioCtx.createBufferSource(); src.buffer=buf;
+    const f=audioCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=big?900:1600;
+    const g=audioCtx.createGain(); g.gain.value=big?0.22:0.1;
+    src.connect(f).connect(g).connect(audioCtx.destination); src.start();
+  }catch(e){}
+}
+function speak(text){
+  if(!soundOn) return;
+  try{ speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang='tr-TR'; u.rate=0.95; speechSynthesis.speak(u);
+  }catch(e){}
+}
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.add('hidden'),2800); }
+function balloons(){
+  const colors=['#e74c3c','#f5c542','#2ecc71','#3498db','#e67e22','#9b59b6'];
+  for(let i=0;i<14;i++){
+    const b=document.createElement('div'); b.className='balloon';
+    b.style.left=(4+Math.random()*90)+'%';
+    b.style.background=colors[i%colors.length];
+    b.style.animationDelay=(Math.random()*0.7)+'s';
+    $('table').appendChild(b); setTimeout(()=>b.remove(),4200);
+  }
+}
+function banner(text, ms){
+  const b=$('banner'); b.textContent=text; b.classList.add('show');
+  clearTimeout(banner._t); banner._t=setTimeout(()=>b.classList.remove('show'), ms||2600);
+}
+
+/* ---------- Yeme kuralları (istemci) ---------- */
 function validCapture(played, chosenCards, table){
-  if (!chosenCards.length) return false;
-  if (played.rank===11) return chosenCards.length===table.length;
-  if (played.rank>=12) return chosenCards.length===1 && chosenCards[0].rank===played.rank;
-  const vals = chosenCards.map(c=>c.rank);
-  if (vals.some(v=>v>=11)) return false;
-  const part = arr => {
-    if (!arr.length) return true;
-    for (let mask=1; mask<(1<<arr.length); mask++){
-      if (!(mask&1)) continue;
+  if(!chosenCards.length) return false;
+  if(played.rank===11) return chosenCards.length===table.length;
+  if(played.rank>=12) return chosenCards.length===1 && chosenCards[0].rank===played.rank;
+  const vals=chosenCards.map(c=>c.rank);
+  if(vals.some(v=>v>=11)) return false;
+  const part=arr=>{
+    if(!arr.length) return true;
+    for(let mask=1;mask<(1<<arr.length);mask++){
+      if(!(mask&1)) continue;
       let sum=0; const rest=[];
-      arr.forEach((v,i)=> mask&(1<<i) ? sum+=v : rest.push(v));
-      if (sum===played.rank && part(rest)) return true;
+      arr.forEach((v,i)=>mask&(1<<i)?sum+=v:rest.push(v));
+      if(sum===played.rank && part(rest)) return true;
     }
     return false;
   };
   return part(vals);
 }
-function canCapture(card, table){
-  if (card.rank===11) return table.length>0;
-  if (card.rank>=12) return table.some(c=>c.rank===card.rank);
-  for (let mask=1; mask<(1<<table.length); mask++){
-    const sub = table.filter((_,i)=>mask&(1<<i));
-    if (validCapture(card, sub, table)) return true;
+function captureSubsets(card, table){
+  const out=[];
+  if(card.rank===11){ if(table.length) out.push([...table]); return out; }
+  if(card.rank>=12){ table.filter(c=>c.rank===card.rank).forEach(c=>out.push([c])); return out; }
+  for(let mask=1;mask<(1<<table.length);mask++){
+    const sub=table.filter((_,i)=>mask&(1<<i));
+    if(validCapture(card,sub,table)) out.push(sub);
   }
-  return false;
+  return out;
 }
-
+const canCapture=(card,table)=>captureSubsets(card,table).length>0;
+</script>
+<script>
+/* ---------- Bağlantı ---------- */
+function setConn(ok, text){
+  connected=ok;
+  const p=$('connPill'); p.textContent=text; p.className=ok?'ok':'bad'; p.id='connPill';
+  $('connStatus').textContent = ok ? 'Bağlandı ✓' : text;
+}
 function connect(){
-  ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host);
-  ws.onopen = () => { if (me) send({type:'register', username:me}); };
-  ws.onclose = () => setTimeout(connect, 2000);
-  ws.onmessage = ev => {
-    const m = JSON.parse(ev.data);
-    if (m.type==='registered'){ me=m.username; localStorage.setItem('basraName',me);
-      $('login').classList.add('hidden'); $('home').classList.remove('hidden');
-      $('meName').textContent = '👤 ' + me; }
-    if (m.type==='error') toast(m.text);
-    if (m.type==='info') toast(m.text);
-    if (m.type==='friends'){ friends=m.friends; renderFriends(m); }
-    if (m.type==='searchResults') renderSearch(m.results);
-    if (m.type==='invite') renderInvite(m);
-    if (m.type==='state'){ state=m; renderGame(); }
-    if (m.type==='leftRoom'){ state=null; $('game').classList.add('hidden'); $('home').classList.remove('hidden'); }
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+  ws.onopen=()=>{
+    setConn(true,'Bağlı ✓');
+    const q=pending; pending=[];
+    q.forEach(o=>ws.send(JSON.stringify(o)));
+    if(me && !q.some(o=>o.type==='register')) send({type:'register',username:me});
+  };
+  ws.onclose=()=>{ setConn(false,'Bağlantı koptu, tekrar bağlanıyor…'); setTimeout(connect,2000); };
+  ws.onerror=()=>{ try{ws.close()}catch(e){} };
+  ws.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.type==='registered'){
+      me=m.username; store.set(me); $('loginError').textContent='';
+      $('login').classList.add('hidden');
+      if(!state){ $('home').classList.remove('hidden'); }
+      $('meName').textContent='👤 '+me;
+      if(joinCodeParam && !autoJoined){ autoJoined=true; send({type:'joinCode',code:joinCodeParam}); }
+    }
+    if(m.type==='error'){ toast(m.text); $('loginError').textContent=m.text; }
+    if(m.type==='info') toast(m.text);
+    if(m.type==='friends'){ friends=m.friends; renderFriends(m); }
+    if(m.type==='searchResults') renderSearch(m.results);
+    if(m.type==='invite') renderInvite(m);
+    if(m.type==='state'){ onState(m); }
+    if(m.type==='leftRoom'){ state=null; selCard=null; chosen.clear();
+      $('game').classList.add('hidden'); $('home').classList.remove('hidden'); }
   };
 }
-const send = o => ws && ws.readyState===1 && ws.send(JSON.stringify(o));
+const send=o=>{
+  if(ws && ws.readyState===1) ws.send(JSON.stringify(o));
+  else { pending.push(o); toast('Bağlanıyor, bekle…'); }
+};
 
+/* ---------- Arkadaşlar ---------- */
+function friendRow(f, btnText, onclick, extra){
+  const d=document.createElement('div'); d.className='friend';
+  d.innerHTML=`<span class="dot ${f.online?'on':''}"></span><b>${esc(f.name)}</b><small>${f.online?'çevrimiçi':'çevrimdışı'}</small>`;
+  if(extra) d.insertAdjacentHTML('beforeend',extra);
+  if(btnText){ const b=document.createElement('button'); b.textContent=btnText;
+    if(onclick) b.onclick=onclick; d.appendChild(b); }
+  return d;
+}
 function renderFriends(m){
-  $('friends').innerHTML = friends.length ? '' : '<p style="opacity:.8">Henüz arkadaş yok. Yukarıdan ara, ekle.</p>';
-  for (const f of friends){
+  const box=$('friends'); box.innerHTML='';
+  if(!friends.length) box.innerHTML='<p style="opacity:.85">Henüz arkadaş yok. Yukarıdan ismiyle ara, ekle.</p>';
+  friends.forEach(f=>box.appendChild(friendRow(f, state?'Oyuna Davet Et':null,
+    ()=>send({type:'invite',to:f.name}))));
+  const rq=$('requests'); rq.innerHTML='';
+  (m.requests||[]).forEach(r=>{
     const d=document.createElement('div'); d.className='friend';
-    d.innerHTML = '<span class="dot '+(f.online?'on':'')+'"></span><b>'+f.name+'</b><small>'+(f.online?'çevrimiçi':'çevrimdışı')+'</small>';
-    $('friends').appendChild(d);
-  }
-  $('requests').innerHTML='';
-  for (const r of m.requests){
-    const d=document.createElement('div'); d.className='friend';
-    d.innerHTML='<b>'+r+'</b> arkadaş olmak istiyor';
+    d.innerHTML=`<b>${esc(r)}</b><small>arkadaş olmak istiyor</small>`;
     const b=document.createElement('button'); b.textContent='Kabul Et';
-    b.onclick=()=>send({type:'friendAccept', from:r});
-    d.appendChild(b); $('requests').appendChild(d);
-  }
-  renderInviteFriends();
+    b.onclick=()=>send({type:'friendAccept',from:r});
+    const x=document.createElement('button'); x.textContent='Reddet'; x.className='ghost';
+    x.onclick=()=>send({type:'friendDecline',from:r});
+    d.append(b,x); rq.appendChild(d);
+  });
+  if(state && state.phase==='lobby') renderLobby();
 }
 function renderSearch(results){
-  $('searchResults').innerHTML = results.length ? '' : '<p style="opacity:.8">Bulunamadı. Kuzenin önce oyuna girip isim koymalı.</p>';
-  for (const r of results){
-    const d=document.createElement('div'); d.className='friend';
-    d.innerHTML='<span class="dot '+(r.online?'on':'')+'"></span><b>'+r.name+'</b>';
-    if (!r.friend){ const b=document.createElement('button'); b.textContent='Arkadaş Ekle';
-      b.onclick=()=>send({type:'friendRequest', to:r.name}); d.appendChild(b); }
-    else d.innerHTML += '<small>arkadaşın</small>';
-    $('searchResults').appendChild(d);
-  }
+  const box=$('searchResults'); box.innerHTML='';
+  if(!results.length){ box.innerHTML='<p style="opacity:.85">Bulunamadı. Arkadaşın önce oyuna girip kendine isim koymalı.</p>'; return; }
+  results.forEach(r=>box.appendChild(friendRow(r, r.friend?null:'Arkadaş Ekle',
+    ()=>send({type:'friendRequest',to:r.name}), r.friend?'<small>arkadaşın ✓</small>':'')));
 }
 function renderInvite(m){
-  const d=document.createElement('div'); d.className='card-box';
-  d.innerHTML='<b>'+m.from+'</b> seni oyuna davet ediyor! ';
-  const b=document.createElement('button'); b.textContent='Masaya Otur';
-  b.onclick=()=>{ send({type:'acceptInvite', roomId:m.roomId}); d.remove(); };
-  d.appendChild(b); $('invites').appendChild(d); toast(m.from+' seni davet etti!');
+  const d=document.createElement('div'); d.className='panel popIn';
+  d.innerHTML=`<b style="color:#f6d488">${esc(m.from)}</b> seni Basra masasına çağırıyor! `;
+  const b=document.createElement('button'); b.textContent='Masaya Otur'; b.className='green';
+  b.onclick=()=>{ send({type:'acceptInvite',roomId:m.roomId}); d.remove(); };
+  const x=document.createElement('button'); x.textContent='Şimdi olmaz'; x.className='ghost';
+  x.onclick=()=>d.remove();
+  d.append(b,x); $('invites').appendChild(d);
+  toast(m.from+' seni oyuna davet etti!');
+  try{ navigator.vibrate && navigator.vibrate(200); }catch(e){}
+  speak(m.from+' seni oyuna davet ediyor');
 }
-function renderInviteFriends(){
-  const box=$('inviteFriends'); if(!box) return; box.innerHTML='';
-  if (!state) return;
-  for (const f of friends){
-    const d=document.createElement('div'); d.className='friend';
-    d.innerHTML='<span class="dot '+(f.online?'on':'')+'"></span><b>'+f.name+'</b>';
-    const b=document.createElement('button'); b.textContent='Oyuna Davet Et'; b.disabled=!f.online;
-    b.onclick=()=>send({type:'invite', to:f.name});
-    d.appendChild(b); box.appendChild(d);
+</script>
+<script>
+/* ---------- Oyun ekranı ---------- */
+const myTeam=()=>state.mySeat>=0?state.mySeat%2:0;
+function seatAt(offset){ return (state.mySeat>=0?state.mySeat:0)+offset; }
+function seatHtml(i, showBacks){
+  const s=state.seats[i%4], idx=i%4;
+  const turn=state.phase==='play'&&state.turn===idx;
+  const dealer=state.dealer===idx&&state.phase!=='lobby';
+  let backs='';
+  if(showBacks){
+    const n=Math.min(state.handCounts[idx],4);
+    backs='<div class="backs">'+('<div class="pcard backS">'+backSVG()+'</div>').repeat(n)+'</div>';
   }
+  return `${backs}<span class="plate">${turn?'▶ ':''}${esc(s.name)}${idx===state.mySeat?' (sen)':''}</span>
+    <div class="meta">${s.bot?'🤖 bot':(s.online?'🟢 çevrimiçi':'⚪ çevrimdışı')}${dealer?' · dağıtıyor':''}${turn?' · sıra onda':''}</div>`;
 }
-
-function seatHtml(i){
-  const s = state.seats[i];
-  const turn = state.phase==='play' && state.turn===i;
-  return '<span class="'+(turn?'turn':'')+'">'+(turn?'▶ ':'')+s.name+(i===state.dealer?' (dağıtıyor)':'')+'</span>' +
-    '<small>'+state.handCounts[i]+' kart'+(s.bot?' · bot':'')+'</small>';
+function pileHtml(team,label){
+  const n=state.capturedCounts[team];
+  const basra=(state.basraCards&&state.basraCards[team])||[];
+  return `<div class="stack">${n?backEl('small').outerHTML:''}${n>6?backEl('small').outerHTML.replace('class="pcard','style="transform:rotate(7deg) translate(3px,-2px)" class="pcard'):''}</div>
+    <div>${label}<br>${n} kart${state.basras[team]?' · '+state.basras[team]+' Basra':''}</div>
+    ${basra.length?'<div class="basraMini">'+basra.map(c=>`<div class="pcard mini" title="Basra: ${cardName(c)}">${cardSVG(c)}</div>`).join('')+'</div>':''}`;
 }
-function renderGame(){
-  $('home').classList.add('hidden'); $('game').classList.remove('hidden');
-  $('scoreA').textContent = 'Takım 1: ' + state.matchScore[0];
-  $('scoreB').textContent = 'Takım 2: ' + state.matchScore[1];
-  $('roomInfo').textContent = 'Kod: ' + state.code + ' · Hedef ' + state.target;
-  // Koltukları bana göre yerleştir: ben altta, ortağım üstte
-  const my = state.mySeat >= 0 ? state.mySeat : 0;
-  $('seat0').innerHTML = seatHtml(my);
-  $('seat1').innerHTML = seatHtml((my+1)%4);
-  $('seat2').innerHTML = seatHtml((my+2)%4);
-  $('seat3').innerHTML = seatHtml((my+3)%4);
-  // Masa kartları
-  const tc=$('tableCards'); tc.innerHTML='';
-  for (const c of state.table){
-    tc.appendChild(cardEl(c, chosen.has(c.id)?'chosen':'', () => {
-      if (!selCard) return toast('Önce elinden kart seç');
-      chosen.has(c.id) ? chosen.delete(c.id) : chosen.add(c.id);
-      renderGame();
-    }));
+function onState(m){
+  const prev=state; state=m;
+  $('login').classList.add('hidden'); $('home').classList.add('hidden'); $('game').classList.remove('hidden');
+  // Dağıtma aşaması: kartları tek tek göster
+  if(m.phase==='dealing' && (!prev||prev.phase!=='dealing')){
+    dealReveal=0; clearInterval(dealTimer);
+    dealTimer=setInterval(()=>{ dealReveal++; renderGame(); if(dealReveal>=9) clearInterval(dealTimer); },360);
   }
-  if (!state.table.length) tc.innerHTML='<span style="opacity:.7">masa boş</span>';
-  $('dabanInfo').textContent = state.daban ? ('Daban: ' + cardName(state.daban) + ' · destede ' + state.deckLeft) : '';
-  // Elim
-  const mh=$('myHand'); mh.innerHTML='';
-  for (const c of state.myHand){
-    mh.appendChild(cardEl(c, selCard===c.id?'sel':'', () => {
-      selCard = selCard===c.id ? null : c.id;
-      chosen.clear();
-      // Vale seçilirse hepsi hazır seçili gelsin
-      if (selCard && c.rank===11) state.table.forEach(t=>chosen.add(t.id));
-      renderGame();
-    }));
-  }
-  const myTurn = state.phase==='play' && state.turn===state.mySeat;
-  const sel = state.myHand.find(c=>c.id===selCard);
-  const chosenCards = state.table.filter(c=>chosen.has(c.id));
-  $('btnYe').disabled = !(myTurn && sel && validCapture(sel, chosenCards, state.table));
-  $('btnThrow').disabled = !(myTurn && sel && !canCapture(sel, state.table));
-  $('log').textContent = state.log[state.log.length-1] || '';
-  // Olay sesi/yazısı
-  const ev = state.lastEvent;
-  if (ev){
-    $('banner').textContent = (ev.kind==='basra'||ev.kind==='kel'||ev.kind==='macSonu') ? ev.text : '';
-    const key = ev.kind + ev.text + state.handNo + state.deckLeft + state.turn;
-    if (key !== lastEventKey){
-      lastEventKey = key;
-      if (ev.kind==='basra') speak('Basra!');
-      if (ev.kind==='kel') speak('Off ya, kel yere düştü!');
-      if (ev.kind==='macSonu') speak(ev.text);
-      if (ev.kind==='yeniOyun') speak('Yeni oyun');
+  if(m.phase!=='dealing' && m.phase!=='play') dealReveal=99;
+  if(m.lastEvent && m.lastEvent.kind==='yeniTur' && m.eventSeq!==lastEventSeq) redealUntil=Date.now()+1300;
+  // Olaylar: ses + kutlama (bir kez)
+  if(m.eventSeq!==lastEventSeq){
+    const first=lastEventSeq<0; lastEventSeq=m.eventSeq;
+    const ev=m.lastEvent;
+    if(ev && !first){
+      if(ev.kind==='basra'){ speak('Basra!'); balloons(); banner('🎈 BASRA! 🎈\n'+state.seats[ev.seat].name+' +10'); swish(true); }
+      else if(ev.kind==='kel'){ speak('Off ya, kel yere düştü!'); banner('Off ya, kel yere düştü!'); }
+      else if(ev.kind==='macSonu'){ speak(ev.text); balloons(); banner('🏆 '+ev.text,4200); }
+      else if(ev.kind==='yeniOyun'){ speak('Yeni oyun'); banner(m.handNo+'. OYUN\nHedef '+m.target,2000); }
+      else if(ev.kind==='atma') swish(false);
+      else if(ev.kind==='yeme'||ev.kind==='kelAlma') swish(true);
     }
   }
-  // Lobide / kesme / el sonu
-  $('lobbyBox').classList.toggle('hidden', state.phase!=='lobby');
-  if (state.phase==='lobby'){
-    $('lobbyText').innerHTML = 'Masa kodu: <b style="font-size:22px">'+state.code+'</b><br>Arkadaşını aşağıdan davet et ya da kodu gönder. Boş koltukları bot doldurur.';
-    renderInviteFriends();
+  // Seçim artık geçerli değilse temizle
+  if(selCard && !m.myHand.some(c=>c.id===selCard)){ selCard=null; chosen.clear(); }
+  chosen=new Set([...chosen].filter(id=>m.table.some(c=>c.id===id)));
+  renderGame();
+}
+function renderGame(){
+  if(!state) return;
+  const t=myTeam();
+  $('scoreUs').textContent=state.matchScore[t];
+  $('scoreThem').textContent=state.matchScore[1-t];
+  $('roomInfo').innerHTML=`${state.handNo?state.handNo+'. oyun · ':''}Hedef ${state.target}<br>Kod: <b>${state.code}</b>`;
+  const my=state.mySeat>=0?state.mySeat:0;
+  const inPlay=['shuffle','cut','dealing','play','handEnd','matchEnd'].includes(state.phase);
+  $('seatTop').innerHTML=seatHtml(my+2,inPlay);
+  $('seatLeft').innerHTML=seatHtml(my+1,inPlay);
+  $('seatRight').innerHTML=seatHtml(my+3,inPlay);
+  $('seatMe').innerHTML=seatHtml(my,false);
+  ['seatTop','seatLeft','seatRight','seatMe'].forEach((id,k)=>{
+    $(id).classList.toggle('turn', state.phase==='play'&&state.turn===(my+[2,1,3,0][k])%4);
+  });
+  $('pileUs').innerHTML=inPlay?pileHtml(t,'Bizim aldıklarımız'):'';
+  $('pileThem').innerHTML=inPlay?pileHtml(1-t,'Onların aldıkları'):'';
+
+  // Orta: yerdeki kartlar
+  const tc=$('tableCards'); tc.innerHTML='';
+  const sel=state.myHand.find(c=>c.id===selCard);
+  const capturableIds=new Set();
+  if(sel) captureSubsets(sel,state.table).flat().forEach(c=>capturableIds.add(c.id));
+  const showTable = state.phase==='dealing' ? Math.min(dealReveal,4) : state.table.length;
+  state.table.slice(0,showTable).forEach((c,i)=>{
+    const cls=[chosen.has(c.id)?'chosen':'', capturableIds.has(c.id)&&!chosen.has(c.id)?'canTake':'',
+      state.lastPlay&&state.lastPlay.kind==='atma'&&state.lastPlay.card.id===c.id?'lastThrown':'',
+      state.phase==='dealing'&&i===showTable-1?'dealIn':''].join(' ');
+    tc.appendChild(cardEl(c,cls,()=>tapTableCard(c)));
+  });
+  if(!state.table.length && inPlay && state.phase!=='shuffle' && state.phase!=='cut')
+    tc.innerHTML='<span style="opacity:.75;font-weight:800;text-shadow:0 1px 3px #000">Masa boş</span>';
+
+  // Deste + daban
+  const dr=$('deckRow');
+  if(inPlay && state.phase!=='shuffle'){
+    dr.innerHTML=`<div class="deckbox"><div class="deckstack">${backEl('small').outerHTML}${backEl('small').outerHTML.replace('class="pcard','style="transform:translate(2px,-2px)" class="pcard')}</div>Deste: ${state.deckLeft}</div>`+
+      (state.daban?`<div class="deckbox"><div class="pcard small" style="transform:rotate(-6deg);margin:0 auto 2px" title="Daban">${cardSVG(state.daban)}</div>Daban: ${cardName(state.daban)}</div>`:'');
+  } else dr.innerHTML='';
+
+  renderRitual();
+  renderHand(sel);
+  // Düğmeler + ipucu
+  const myTurn=state.phase==='play'&&state.turn===state.mySeat&&Date.now()>redealUntil;
+  const chosenCards=state.table.filter(c=>chosen.has(c.id));
+  $('btnYe').disabled=!(myTurn&&sel&&validCapture(sel,chosenCards,state.table));
+  $('btnThrow').disabled=!(myTurn&&sel&&!canCapture(sel,state.table));
+  $('hint').textContent=hintFor(myTurn,sel,chosenCards);
+  $('log').textContent=state.log[state.log.length-1]||'';
+  // Lobide / el sonu
+  $('lobbyOverlay').classList.toggle('hidden',state.phase!=='lobby');
+  if(state.phase==='lobby') renderLobby();
+  const end=state.phase==='handEnd'||state.phase==='matchEnd';
+  $('endOverlay').classList.toggle('hidden',!end);
+  if(end) renderEnd();
+}
+function hintFor(myTurn,sel,chosenCards){
+  if(hintText) return hintText;
+  if(state.phase==='shuffle') return state.seats[state.dealer].name+' tarak yapıyor…';
+  if(state.phase==='cut') return state.mySeat===state.cutBy?'Desteyi sen kesiyorsun':'Desteyi '+state.seats[state.cutBy].name+' kesiyor…';
+  if(state.phase==='dealing') return 'Kağıtlar dağıtılıyor…';
+  if(state.phase!=='play') return '';
+  if(!myTurn) return 'Sıra '+state.seats[state.turn].name+' oyuncusunda';
+  if(!sel) return 'Sıra sende — elinden bir kart seç';
+  if(canCapture(sel,state.table)){
+    if(validCapture(sel,chosenCards,state.table)) return cardName(sel)+' ile yiyorsun — Ye\'ye bas (istersen seçimi değiştir)';
+    return cardName(sel)+' ile yiyebilirsin — yerden kartları seç, sonra Ye';
   }
-  $('cutBox').classList.toggle('hidden', state.phase!=='cut');
-  if (state.phase==='cut'){
-    const mine = state.seats[state.cutBy] && state.mySeat===state.cutBy;
-    $('cutText').textContent = mine ? 'Desteyi kes: kaydır, kes.' : state.seats[state.cutBy].name + ' desteyi kesiyor…';
-    $('btnCut').disabled = !mine; $('cutRange').disabled = !mine;
+  return cardName(sel)+' ile yiyemezsin — Yere At ya da başka kart seç';
+}
+function renderHand(sel){
+  const mh=$('myHand'); mh.innerHTML='';
+  const show = state.phase==='dealing' ? Math.max(0,Math.min(dealReveal-4,4)) : state.myHand.length;
+  state.myHand.slice(0,show).forEach((c,i)=>{
+    const el=cardEl(c,[selCard===c.id?'sel':'',hintCards.has(c.id)?'hint':'',
+      state.phase==='dealing'&&i===show-1?'dealIn':''].join(' '),()=>tapHandCard(c));
+    el.style.transform += ` rotate(${(i-(state.myHand.length-1)/2)*3}deg)`;
+    mh.appendChild(el);
+  });
+  if(state.phase==='play'&&!state.myHand.length)
+    mh.innerHTML='<span style="opacity:.8;font-weight:700">Elinde kart kalmadı</span>';
+}
+function tapHandCard(c){
+  hintText=''; hintCards.clear();
+  if(selCard===c.id){ selCard=null; chosen.clear(); }
+  else{
+    selCard=c.id; chosen.clear();
+    // Yiyebiliyorsa en çok kart alan grup hazır seçili gelsin; seçim oyuncunun, değiştirebilir
+    const subs=captureSubsets(c,state.table);
+    if(subs.length){
+      subs.sort((a,b)=>b.length-a.length);
+      subs[0].forEach(x=>chosen.add(x.id));
+    }
+    swish(false);
   }
-  const he=$('handEndBox');
-  if ((state.phase==='handEnd'||state.phase==='matchEnd') && state.handResult){
-    he.classList.remove('hidden');
-    const r=state.handResult;
-    const det=t=>{const d=r.detail[t];return 'Kart:'+d.kartSayisi+(d.cogunluk?' (+13)':'')+' Basra:'+(d.basra/10)+' (+'+d.basra+') Sinek2:+'+d.sinek2+' Karo10:+'+d.karo10+' As:+'+d.as+' Vale:+'+d.vale;};
-    he.innerHTML = '<b>'+(state.phase==='matchEnd' ? state.lastEvent.text : state.handNo+'. oyun bitti')+'</b>' +
-      '<p>Takım 1: <b>'+r.scores[0]+'</b> puan<br><small>'+det(0)+'</small></p><div class="captured" id="cap0"></div>' +
-      '<p>Takım 2: <b>'+r.scores[1]+'</b> puan<br><small>'+det(1)+'</small></p><div class="captured" id="cap1"></div>' +
-      '<p>Maç: <b>'+r.matchScore[0]+' - '+r.matchScore[1]+'</b> / hedef '+state.target+'</p>' +
-      (state.phase==='handEnd' ? '<button id="btnNext" style="width:100%">Yeni Oyun</button>' : '');
-    r.captured[0].forEach(c=>$('cap0').appendChild(cardEl(c)));
-    r.captured[1].forEach(c=>$('cap1').appendChild(cardEl(c)));
-    const nb=$('btnNext'); if (nb) nb.onclick=()=>send({type:'nextHand'});
-  } else he.classList.add('hidden');
+  renderGame();
+}
+function tapTableCard(c){
+  hintText='';
+  const sel=state.myHand.find(x=>x.id===selCard);
+  if(!sel){
+    const takers=state.myHand.filter(h=>captureSubsets(h,state.table).some(sub=>sub.some(x=>x.id===c.id)));
+    hintCards=new Set(takers.map(h=>h.id));
+    hintText=takers.length
+      ? cardName(c)+' kartını '+takers.map(cardName).join(' veya ')+' ile alabilirsin'
+      : cardName(c)+' kartını alabilecek kartın yok';
+    renderGame();
+    setTimeout(()=>{ hintText=''; hintCards.clear(); renderGame(); },3200);
+    return;
+  }
+  if(chosen.has(c.id)){ chosen.delete(c.id); renderGame(); return; }
+  const possible=captureSubsets(sel,state.table).some(sub=>sub.some(x=>x.id===c.id));
+  if(!possible){
+    hintText = sel.rank>=12 ? cardName(sel)+' sadece aynı kartı yer'
+      : c.rank>=11 ? cardName(c)+' sayı ile yenmez'
+      : cardName(sel)+' ile '+cardName(c)+' alınamaz';
+    renderGame();
+    setTimeout(()=>{ hintText=''; renderGame(); },2600);
+    return;
+  }
+  chosen.add(c.id); renderGame();
+}
+</script>
+<script>
+/* ---------- Tarak / kesme ---------- */
+function renderRitual(){
+  const r=$('ritual');
+  if(state.phase==='shuffle'){
+    r.classList.remove('hidden');
+    const half=side=>`<div class="half ${side}">${[0,1,2,3].map(i=>
+      `<div class="pcard" style="top:${i*5}px;animation-delay:${i*0.07}s">${backSVG()}</div>`).join('')}</div>`;
+    r.innerHTML=`<div class="rtext">${esc(state.seats[state.dealer].name)} tarak yapıyor…</div>
+      <div class="tarak">${half('l')}${half('r')}</div>`;
+  } else if(state.phase==='cut'){
+    r.classList.remove('hidden');
+    const mine=state.mySeat===state.cutBy;
+    if(r.dataset.for!==state.handNo+'-'+mine){
+      r.dataset.for=state.handNo+'-'+mine;
+      r.innerHTML=`<div class="rtext">${mine?'Kağıdı kes! Kaydır, istediğin yerden kes.':esc(state.seats[state.cutBy].name)+' desteyi kesiyor…'}</div>
+        <div class="cutstacks">
+          <div class="pcard" id="cutA">${backSVG()}</div>
+          <div class="pcard" id="cutB" style="transform:rotate(5deg)">${backSVG()}</div>
+        </div>
+        ${mine?`<div id="cutUI"><input type="range" id="cutRange" min="4" max="48" value="26">
+          <button id="btnCut" class="green" style="width:78%;font-size:19px">Buradan Kes</button></div>`:''}`;
+      if(mine){
+        $('btnCut').onclick=()=>send({type:'cut',at:+$('cutRange').value});
+        $('cutRange').oninput=e=>{
+          const v=+e.target.value;
+          $('cutA').style.transform=`translateY(${-(v-26)/3}px) rotate(-4deg)`;
+          $('cutB').style.transform=`translateY(${(v-26)/3}px) rotate(5deg)`;
+        };
+        speak('Kağıdı kes');
+        try{ navigator.vibrate && navigator.vibrate(150); }catch(e){}
+      }
+    }
+  } else { r.classList.add('hidden'); r.dataset.for=''; }
 }
 
-$('btnRegister').onclick = () => { me=$('username').value.trim(); send({type:'register', username:me}); };
-$('username').value = me;
-$('btnLogout').onclick = () => { localStorage.removeItem('basraName'); location.reload(); };
-$('btnSearch').onclick = () => send({type:'search', query:$('searchQ').value});
-$('btnCreate').onclick = () => send({type:'createRoom', target:+$('target').value});
-$('btnJoin').onclick = () => send({type:'joinCode', code:$('joinCode').value});
-$('btnStart').onclick = () => send({type:'startMatch'});
-$('btnLeave').onclick = () => send({type:'leaveRoom'});
-$('btnCut').onclick = () => send({type:'cut', at:+$('cutRange').value});
-$('btnYe').onclick = () => { send({type:'play', cardId:selCard, chosenIds:[...chosen]}); selCard=null; chosen.clear(); };
-$('btnThrow').onclick = () => { send({type:'play', cardId:selCard, chosenIds:[]}); selCard=null; chosen.clear(); };
+/* ---------- Lobi ---------- */
+function renderLobby(){
+  const p=$('lobbyPanel');
+  const isHost=state.host===me;
+  const seatRows=state.seats.map((s,i)=>
+    `<div>${i%2===0?'🔵':'🔴'} ${esc(s.name)}${i===state.mySeat?' (sen)':''}${s.bot?' — boş koltuk, bot oynar':(s.online?' · 🟢 çevrimiçi':' · ⚪ çevrimdışı')}</div>`).join('');
+  const friendBtns=friends.map(f=>
+    `<div class="friend"><span class="dot ${f.online?'on':''}"></span><b>${esc(f.name)}</b>
+     <button data-invite="${esc(f.name)}" ${f.online?'':'disabled'}>Oyuna Davet Et</button></div>`).join('');
+  p.innerHTML=`<h3 style="text-align:center;font-size:20px">Masa hazır — arkadaşlarını çağır</h3>
+    <p style="text-align:center;margin:4px 0">Masa kodu</p>
+    <div style="text-align:center;font-family:Georgia,serif;font-size:42px;letter-spacing:8px;color:#f6d488;font-weight:900">${state.code}</div>
+    <p style="text-align:center">Hedef: <b>${state.target}</b> puan · Boş koltukları bot doldurur</p>
+    <button id="btnShare" style="width:100%;font-size:17px">📩 Arkadaşıma Davet Linki Gönder</button>
+    <div class="seatlist" style="margin:10px 0">${seatRows}</div>
+    ${friends.length?'<h3>Arkadaşların</h3>'+friendBtns:'<p style="opacity:.85">Arkadaşın yoksa davet linkini gönder; ismini koyup direkt masaya oturur.</p>'}
+    <div class="row" style="margin-top:10px">
+      <button id="btnStart" class="green" style="font-size:18px" ${isHost?'':'disabled'}>${isHost?'Maçı Başlat':'Maçı masa kuran başlatır'}</button>
+      <button id="btnLeave" class="ghost">Masadan Kalk</button>
+    </div>`;
+  $('btnShare').onclick=shareInvite;
+  $('btnStart').onclick=()=>send({type:'startMatch'});
+  $('btnLeave').onclick=()=>send({type:'leaveRoom'});
+  p.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>send({type:'invite',to:b.dataset.invite}));
+}
+async function shareInvite(){
+  if(!state) return;
+  const link=location.origin+'/?code='+state.code;
+  const text='Basra oynayalım! Linke bas, ismini koy (örn. Haso27), direkt masaya otur: '+link;
+  try{
+    if(navigator.share) await navigator.share({text});
+    else { await navigator.clipboard.writeText(text); toast('Davet linki kopyalandı, arkadaşına yapıştır'); }
+  }catch(e){ toast(link); }
+}
+
+/* ---------- El / maç sonu ---------- */
+function renderEnd(){
+  const r=state.handResult; if(!r) return;
+  const t=myTeam(), matchEnd=state.phase==='matchEnd';
+  const det=team=>{ const d=r.detail[team];
+    return `${d.kartSayisi} kart${d.cogunluk?' · çoğunluk +13':''} · ${d.basra/10} Basra +${d.basra}`+
+      ` · Sinek 2 +${d.sinek2} · Karo 10 +${d.karo10} · As +${d.as} · Vale +${d.vale}`; };
+  const teamBlock=(team,label)=>{
+    const cards=[...r.captured[team]].sort((a,b)=>a.suit.localeCompare(b.suit)||a.rank-b.rank);
+    const basra=r.basraCards[team]||[];
+    return `<h3>${label}: ${r.scores[team]} puan</h3><div style="font-size:13px">${det(team)}</div>
+      <div class="captured">${cards.map(c=>`<div class="pcard small" title="${cardName(c)}">${cardSVG(c)}</div>`).join('')}</div>
+      ${basra.length?`<div class="basraRow"><b style="color:#f6d488">Basralar:</b>${basra.map(c=>`<div class="pcard small" title="Basra: ${cardName(c)}">${cardSVG(c)}</div>`).join('')}</div>`:''}`;
+  };
+  const weWon=matchEnd&&state.matchWinner===t;
+  $('endPanel').innerHTML=`
+    <h3 style="text-align:center;font-size:22px">${matchEnd?(weWon?'🏆 Maçı kazandınız! Tebrikler!':'Maç bitti — kazanan onlar'):(state.handNo+'. oyun bitti')}</h3>
+    <p style="text-align:center;font-size:18px">Maç: <b>Biz ${r.matchScore[t]} — ${r.matchScore[1-t]} Onlar</b> · Hedef ${state.target}</p>
+    ${teamBlock(t,'Bizim aldıklarımız')}
+    ${teamBlock(1-t,'Onların aldıkları')}
+    <div class="row" style="margin-top:8px">
+      ${matchEnd
+        ? `<button id="btnRematch" class="green" style="font-size:17px" ${state.host===me?'':'disabled'}>${state.host===me?'Yeni Maç':'Yeni maçı masa kuran başlatır'}</button>`
+        : `<button id="btnNext" class="green" style="font-size:18px">Yeni Oyun</button>`}
+      <button id="btnLeave2" class="ghost">Masadan Kalk</button>
+    </div>`;
+  const nb=$('btnNext'); if(nb) nb.onclick=()=>send({type:'nextHand'});
+  const rb=$('btnRematch'); if(rb) rb.onclick=()=>send({type:'startMatch'});
+  $('btnLeave2').onclick=()=>send({type:'leaveRoom'});
+}
+
+/* ---------- Düğmeler ---------- */
+function register(){
+  const name=$('username').value.trim().replace(/\s+/g,' ');
+  if(!/^[\p{L}\p{N}_. ]{3,20}$/u.test(name)){
+    $('loginError').textContent='İsim 3-20 harf/rakam olsun. Örn. Haso27'; return;
+  }
+  $('loginError').textContent=''; me=name; send({type:'register',username:me});
+}
+$('btnRegister').onclick=register;
+$('username').addEventListener('keydown',e=>{ if(e.key==='Enter') register(); });
+$('username').value=me;
+if(joinCodeParam) $('loginError').textContent='Davet linkiyle geldin. İsmini koy, direkt masaya oturacaksın.';
+$('btnLogout').onclick=()=>{ store.del(); location.reload(); };
+$('btnSearch').onclick=()=>send({type:'search',query:$('searchQ').value});
+$('searchQ').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnSearch').click(); });
+// Hedef puan seçimi
+[51,101,151,201,301].forEach(v=>{
+  const b=document.createElement('button'); b.textContent=v;
+  if(v===targetSel) b.className='sel';
+  b.onclick=()=>{ targetSel=v; $('customTarget').value='';
+    $('targets').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b)); };
+  $('targets').appendChild(b);
+});
+$('btnCreate').onclick=()=>{
+  const custom=parseInt($('customTarget').value,10);
+  send({type:'createRoom',target:(custom>=21&&custom<=1001)?custom:targetSel});
+};
+$('btnQuick').onclick=()=>{ const custom=parseInt($('customTarget').value,10);
+  send({type:'createRoom',target:(custom>=21&&custom<=1001)?custom:targetSel});
+  setTimeout(()=>send({type:'startMatch'}),600); };
+$('btnJoin').onclick=()=>{
+  const code=$('joinCode').value.trim().toUpperCase();
+  if(code.length<4){ toast('Masa kodunu yaz'); return; }
+  send({type:'joinCode',code});
+};
+$('btnYe').onclick=()=>{
+  if(!selCard) return;
+  send({type:'play',cardId:selCard,chosenIds:[...chosen]});
+  selCard=null; chosen.clear(); hintText=''; renderGame();
+};
+$('btnThrow').onclick=()=>{
+  if(!selCard) return;
+  send({type:'play',cardId:selCard,chosenIds:[]});
+  selCard=null; chosen.clear(); hintText=''; renderGame();
+};
+const bs=$('btnSound'); const paintSound=()=>bs.textContent=soundOn?'🔊 Ses':'🔇 Sessiz'; paintSound();
+bs.onclick=()=>{ soundOn=!soundOn; try{localStorage.setItem('basraSes',soundOn?'1':'0')}catch(e){} paintSound(); if(soundOn) speak('Ses açık'); };
+window.__basra={get state(){return state},get me(){return me},send};
 connect();
 </script>
 </body>
